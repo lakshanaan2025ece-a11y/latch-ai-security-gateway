@@ -1,6 +1,6 @@
 # 03 — Product Requirements
 
-**Last Updated:** 2026-12-04  
+**Last Updated:** 2026-12-05
 **Status:** DRAFT
 
 ## Purpose
@@ -35,7 +35,7 @@ Defines the functional and non-functional requirements for LATCH V1, distinguish
 
 ## Decisions
 
-- **V1 vs Future Scope (APPROVED):** Email, File Storage, Database, and Payment Sandbox are required for V1. Browser/webpage, Slack/messaging, Calendar, and Code repo/terminal environments are deferred as future extensions.
+- **V1 vs Future Scope (APPROVED):** Email, File Storage, Database, and Payment Sandbox are required for V1. Controlled browser execution/site-security evaluation, Slack/messaging, Calendar, and Code repo/terminal environments remain deferred. The product owner separately authorized a React browser-interface preview on 2026-12-05; that UI does not provide Chromium browsing or website security decisions.
 
 ## Constraints
 

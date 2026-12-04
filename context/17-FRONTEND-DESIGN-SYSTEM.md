@@ -1,6 +1,6 @@
 # 17 — Frontend Design System
 
-**Last Updated:** 2026-12-04  
+**Last Updated:** 2026-12-05
 **Status:** DRAFT
 
 ## Purpose
@@ -17,6 +17,11 @@ Defines the UI architecture, tokens, typography, layout hierarchy, data tables, 
 - **Responsive & accessible:** Keyboard navigable, visible focus rings (`#2563EB`), WCAG AA contrast, usable on laptop and smaller desktop viewports.
 - **Honest live data only:** Zero fake metrics, zero meaningless decorative charts, and zero hardcoded sample rows presented as live backend telemetry. Every table and summary counter must bind directly to backend API responses (with clean empty, loading, and error states).
 
+### Browser Interface Preview (APPROVED by product-owner request, 2026-12-05)
+- The requested browser-style interface uses a dark charcoal and deep-purple palette; this is a scoped visual exception and does not change the light-theme-first direction for the security dashboard.
+- The React interface is a web preview, not a Chromium browser. It must label site security `NOT ASSESSED` unless an implemented website-policy API returns a decision.
+- Native window controls and embedded website rendering are unavailable until an approved desktop browser runtime is integrated.
+
 ### Proposed Component Architecture (`PROPOSED`)
 - **Top Bar / Compact Navigation:** Brand mark (`LATCH`), environment indicator (`Local Sandbox`), backend connection health indicator (`GET /health`).
 - **Security Summary Strip:** Real counters from `GET /api/v1/dashboard/summary` (Total Requests, Allowed, Blocked, Pending Approvals).
@@ -31,7 +36,7 @@ Defines the UI architecture, tokens, typography, layout hierarchy, data tables, 
 
 ## Constraints
 
-- Frontend currently contains only the minimal Vite React TypeScript shell (`frontend/src/App.tsx`); do not build full dashboard screens until context approval is granted.
+- Do not represent the browser interface preview as a desktop browser or as a website security decision. The separate security dashboard remains subject to its existing implementation approval.
 
 ## Unknowns
 
@@ -41,8 +46,8 @@ Defines the UI architecture, tokens, typography, layout hierarchy, data tables, 
 ## Hallucination Prevention & Verification
 
 - **Relevant Categories (from [19-HALLUCINATION-PREVENTION.md](./19-HALLUCINATION-PREVENTION.md)):** Frontend, Branding, UI behaviour, API, Implementation.
-- **Authoritative Sources:** [08-API-CONTRACT.md](./08-API-CONTRACT.md), [16-BRAND-IDENTITY.md](./16-BRAND-IDENTITY.md), [18-AI-SLOP-AVOIDANCE-500.md](./18-AI-SLOP-AVOIDANCE-500.md), and `frontend/src/` (currently minimal Vite shell — `VERIFIED`).
-- **How Claims Are Verified:** Confirmed dashboard components do not exist yet; zero fake live metrics or unimplemented endpoints are assumed.
+- **Authoritative Sources:** Product-owner request dated 2026-12-05, [08-API-CONTRACT.md](./08-API-CONTRACT.md), [16-BRAND-IDENTITY.md](./16-BRAND-IDENTITY.md), [18-AI-SLOP-AVOIDANCE-500.md](./18-AI-SLOP-AVOIDANCE-500.md), and `frontend/src/`.
+- **How Claims Are Verified:** Inspect the frontend and backend route implementation; only `GET /health` exists in the backend, so site assessment remains unavailable.
 - **Assumptions & Unknowns:** In-app demo scenario trigger (`OQ-004`) and offline font loading strategy (`OQ-013`) remain `OPEN`.
 - **Central Policy:** [19-HALLUCINATION-PREVENTION.md](./19-HALLUCINATION-PREVENTION.md).
 

@@ -1,6 +1,6 @@
 # 24 — Open Questions
 
-**Last Updated:** 2026-12-04  
+**Last Updated:** 2026-12-05
 **Status:** DRAFT
 
 ## Purpose
@@ -11,7 +11,7 @@ Tracks every unresolved requirement, technical recommendation awaiting approval,
 
 - **Three-Tier Separation (APPROVED):** This register explicitly separates:
   1. **Requirements Already Confirmed by the Product Owner** (not re-asked).
-  2. **Technical Recommendations Awaiting Approval** (`DEC-007`, `DEC-011`–`DEC-016`, and concrete proposed resolutions for `OQ-014`–`OQ-017`).
+  2. **Technical Recommendations Awaiting Approval** (`DEC-007`, `DEC-011`–`DEC-016`, `DEC-018`, and concrete proposed resolutions for `OQ-014`–`OQ-018`).
   3. **Unresolved Questions Requiring External Information** (`OQ-001`, `OQ-002`, etc.).
 
 ---
@@ -46,6 +46,7 @@ Tracks every unresolved requirement, technical recommendation awaiting approval,
 
 | ID | Question | Category / Bucket | Why It Matters | Owner | Priority | Dependencies | Resolution Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| `OQ-018` | Approve the proposed Electron + Chromium host and define the fail-closed website-policy API contract before enabling real website navigation in LATCH. | **Tech Recommendation Awaiting Approval** | A React interface and the existing `/health` endpoint cannot provide Chromium browsing or a website security decision. | Product Owner | **P0** | `DEC-018`, [08-API-CONTRACT.md](./08-API-CONTRACT.md) | `OPEN — PROPOSAL REQUIRES REVIEW` |
 | `OQ-001` | What is the exact verbatim text of the official `PS-CYB-02: Live Security Guard for AI Assistants & Tools` problem statement? | **External Info Required** | Priority #1 in evidence hierarchy; verbatim text not yet in repo. **Does NOT block internal architecture or Phase 1 work.** | Asvand | **P1 (Non-Blocking)** | None | `OPEN — AWAITING OFFICIAL SOURCE` |
 | `OQ-002` | What are the exact Clash of Commits 2026 submission deadline, demo duration limit, and judging rubric weights? | **External Info Required** | Governs demo pacing and feature freeze timing. | Asvand | **P1** | `OQ-001` | `OPEN — AWAITING EXTERNAL INFO` |
 | `OQ-003` | Confirm `DEC-015` technical details: exact Gemini model name (e.g., `gemini-2.5-flash`) and `google-genai` SDK addition alongside `DeterministicMockProvider`. *(Product direction—Gemini primary + replaceable provider + mock mode—is already confirmed.)* | **Tech Recommendation Awaiting Approval** | Determines `backend/requirements.txt` and `.env` defaults. | Team / Product Owner | **P0** | `DEC-015` | `PROPOSED IN DEC-015` |
@@ -64,9 +65,10 @@ Tracks every unresolved requirement, technical recommendation awaiting approval,
 | `OQ-016` | Multi-role custom RBAC & dynamic non-transitive delegation technical design (`DEC-014`). *(Multi-role, custom roles & delegation product requirements are CONFIRMED.)* | **Tech Recommendation Awaiting Approval** | Locks Phase 1–2 RBAC & policy engine schema. | Product Owner | **P0** | `DEC-014` | `PROPOSED RESOLUTION READY` |
 | `OQ-017` | Dataset v2.0.0 deterministic expansion strategy & cross-app shared data contracts (preserving verified v1.0.0 baseline). | **Tech Recommendation Awaiting Approval** | Aligns synthetic dataset generation with all 12 desktop applications. | Product Owner | **P1** | `OQ-014`–`OQ-016` | `PROPOSED RESOLUTION READY` |
 
+
 ## Decisions
 
-- Concrete proposed technical answers for `OQ-014`–`OQ-017` are ready for sign-off alongside `DEC-011`–`DEC-016` in [23-DECISIONS-AND-CHANGES.md](./23-DECISIONS-AND-CHANGES.md).
+- Concrete proposed technical answers for `OQ-014`–`OQ-018` are ready for sign-off alongside `DEC-011`–`DEC-016` and `DEC-018` in [23-DECISIONS-AND-CHANGES.md](./23-DECISIONS-AND-CHANGES.md).
 
 ## Constraints
 
@@ -74,14 +76,14 @@ Tracks every unresolved requirement, technical recommendation awaiting approval,
 
 ## Unknowns
 
-- External competition details (`OQ-001`, `OQ-002`) remain `OPEN` awaiting official source; technical choices (`DEC-007`, `DEC-011`–`DEC-016`, `OQ-003`–`OQ-011`, `OQ-014`–`OQ-017`) await explicit product-owner approval.
+- External competition details (`OQ-001`, `OQ-002`) remain `OPEN` awaiting official source; technical choices (`DEC-007`, `DEC-011`–`DEC-016`, `DEC-018`, `OQ-003`–`OQ-011`, `OQ-014`–`OQ-018`) await explicit product-owner approval.
 
 ## Hallucination Prevention & Verification
 
 - **Relevant Categories (from [19-HALLUCINATION-PREVENTION.md](./19-HALLUCINATION-PREVENTION.md)):** Documentation, Architecture, API, Data schema, Security.
 - **Authoritative Sources:** Explicit product-owner confirmations in Prompt 0 & Prompt 0.5, [04-SYSTEM-ARCHITECTURE.md](./04-SYSTEM-ARCHITECTURE.md), and [23-DECISIONS-AND-CHANGES.md](./23-DECISIONS-AND-CHANGES.md).
 - **How Claims Are Verified:** Automated cross-reference check ensures every `OQ-XXX` mentioned across `context/` is defined here; confirmed product requirements are cleanly separated from `PROPOSED` technical recommendations and external `OPEN` questions.
-- **Assumptions & Unknowns:** All 17 items (`OQ-001`–`OQ-017`) are explicitly categorised without silent assumptions.
+- **Assumptions & Unknowns:** All 18 items (`OQ-001`–`OQ-018`) are explicitly categorised without silent assumptions.
 - **Central Policy:** [19-HALLUCINATION-PREVENTION.md](./19-HALLUCINATION-PREVENTION.md).
 
 ## Related Documents

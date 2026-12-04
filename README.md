@@ -138,12 +138,33 @@ npm run dev
 
 Open `http://localhost:5173` in your browser.
 
+### Browser interface status
+
+The React frontend provides a browser-style interface preview with interactive
+tabs, address/search handling, session bookmarks and recents, and a site
+information panel. It is not a desktop browser: this repository has no
+Electron/Chromium runtime, and website links open in the user's existing
+browser. Site security is shown as **Not assessed**. The only implemented
+backend endpoint is `GET /health`; it reports service availability and does
+not assess websites.
+
+For a real desktop browser, the proposed next step is a separately approved
+Electron + Chromium host with a sandboxed renderer (`contextIsolation: true`,
+`nodeIntegration: false`, and Chromium sandboxing enabled). Navigation must
+remain blocked until an explicitly designed, fail-closed LATCH website-policy
+API can evaluate the destination. Do not reuse the agent tool-execution
+endpoint for website navigation: it is not a URL assessment contract. Electron
+and Chromium have not been added to this project.
+
 ## Current Development Status
 
-**Phase: Foundation & Contract Established**
+**Phase: Foundation + Browser Interface Preview**
 
 - Modular frontend and backend directory structure created.
-- Minimal Vite React TypeScript frontend initialized.
+- React/TypeScript browser-style interface preview implemented; website content
+  is handed off to the existing browser and is not rendered inside LATCH.
+- Site-security decisions and native Electron/Chromium browsing remain
+  unimplemented.
 - Minimal FastAPI backend initialized with `GET /health`.
 - Shared API contract, architecture, team ownership, and demo scenarios documented.
-- Product features (gateway logic, policy engine, simulated tools, approval workflow, audit logging, and dashboard UI) are ready for parallel team implementation.
+- Product features (gateway logic, policy engine, simulated tools, approval workflow, audit logging, and security dashboard) remain unimplemented.

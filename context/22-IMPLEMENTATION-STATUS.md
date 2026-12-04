@@ -1,6 +1,6 @@
 # 22 — Implementation Status
 
-**Last Updated:** 2026-12-04  
+**Last Updated:** 2026-12-05
 **Status:** DRAFT
 
 ## Purpose
@@ -45,11 +45,12 @@ Tracks verified implementation status across every LATCH module and deliverable.
 | Append-only audit & security event logging | Dynamic | `backend/app/audit/service.py` | `TESTED` | Records full lifecycle (`REQUEST_SUBMITTED`, `TOOL_PROPOSED`, `TOOL_EXECUTED`, `EXECUTION_BLOCKED`, `APPROVAL_*`, `TAMPER_DETECTED`). |
 | Security & scenario test suite | Dynamic | `tests/test_security_gateway.py` | `TESTED` | `9/9` automated `unittest` tests pass (Scenarios A–E, self-approval/expired delegation, cross-tenant isolation, direct bypass + AST check, full audit lifecycle). |
 | Virtual Employee Desktop & LATCH Agent UI | Dynamic | `frontend/src/` | `TESTED` | Dark navy/charcoal React + TypeScript + Vite desktop with LATCH Agent (Dashboard, AI Chat & Scenarios, Task Execution, Approvals + Scenario E Tamper Test, Audit Timeline + Scenario F Forensic Drawer, Security Centre) and 11 simulated enterprise apps. |
+| Browser interface preview within desktop | Dynamic | `frontend/src/apps/browser/` | `IMPLEMENTED` | Integrated as the registered desktop Browser app. Website links open externally; the LATCH backend health check is not a site assessment, so site status stays `NOT ASSESSED`. No embedded Chromium runtime is added. |
 | Live Gemini API `ModelProvider` integration | Dynamic | `backend/app/agent/` | `DEFERRED` | Deferred per user instruction for rough demo; `ModelProvider` interface is ready for drop-in integration. |
 
 ## Decisions
 
-- **No Premature Coding (APPROVED):** Feature implementation and dataset generation remain paused until the project owner reviews and approves the `context/` foundation.
+- **No Premature Coding (APPROVED — historical foundation gate):** Applied before project-owner review of the context foundation; later implementation is tracked in the verified status above.
 
 ## Constraints
 
