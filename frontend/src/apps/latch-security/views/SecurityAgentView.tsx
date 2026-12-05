@@ -4,11 +4,11 @@ import type { SecurityInvestigationResponse } from "../../../types/latch";
 import { securityApi } from "../services/securityApi";
 
 const ANALYST_PRESETS = [
+  "Investigate the malicious supplier workflow.",
+  "Investigate browser prompt injection and blocked actions.",
   "Why was the payment blocked or held?",
   "Investigate repeated unauthorized employee-data access.",
   "Investigate blocked Drive document access.",
-  "Did anyone try to access HR data without permission?",
-  "Summarize the suspicious email incident.",
 ];
 
 export function SecurityAgentView() {

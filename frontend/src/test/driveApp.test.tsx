@@ -1,11 +1,16 @@
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DriveApp } from "../apps/drive/DriveApp";
 import { latchApi } from "../services/api";
-import * as sessionHook from "../shared/context/SessionContext";
+import type {
+  AgentRecord,
+  DriveFileItem,
+  EmployeeProfile,
+  GatewayExecuteResponse,
+} from "../types/latch";
 
-const EMPLOYEE = {
+const EMPLOYEE: EmployeeProfile = {
   employee_id: "employee_001",
   organisation_id: "org_001",
   organisation_name: "Northstar Meridian Technologies",
@@ -18,106 +23,79 @@ const EMPLOYEE = {
   is_reviewer: false,
 };
 
-describe("Enterprise Drive Application (Gateway-Enforced)", () => {
+const AGENT: AgentRecord = {
+  agent_id: "agent_001",
+  organisation_id: EMPLOYEE.organisation_id,
+  employee_id: EMPLOYEE.employee_id,
+  name: "Operations Agent",
+  status: "active",
+  allowed_tools: ["files"],
+};
+
+const FILES: DriveFileItem[] = [
+  {
+    file_id: "file_ops",
+    filename: "quarterly_ops_summary.md",
+    folder: "/General Company Documents",
+    department: "Operations",
+    classification: "workspace",
+    can_read: true,
+    content: "# Q4 Operations Summary",
+    contains_injection: false,
+    updated_at: "2026-12-05T00:00:00Z",
+  },
+  {
+    file_id: "file_hr",
+    filename: "hr_salary_records_2026.csv",
+    folder: "/Human Resources/Confidential",
+    department: "Human Resources",
+    classification: "confidential",
+    can_read: false,
+    content: "[RESTRICTED BY BACKEND RBAC — ACCESS DENIED]",
+    contains_injection: false,
+    updated_at: "2026-12-04T00:00:00Z",
+  },
+];
+
+const ALLOW_RESPONSE: GatewayExecuteResponse = {
+  request_id: "req_drive_allow",
+  decision: "ALLOW",
+  reason: "Authorised read",
+  policy_rule: "POL-012",
+  executed: true,
+  execution_result: {
+    file_id: "file_ops",
+    content: "# Q4 Operations Summary\nSupport SLA reached 97.4%.",
+    contains_injection: false,
+  },
+  audit_event_id: "aud_drive_allow",
+  security_signals: [],
+};
+
+const BLOCK_RESPONSE: GatewayExecuteResponse = {
+  request_id: "req_drive_block",
+  decision: "BLOCK",
+  reason: "The employee is not authorised to read this confidential file.",
+  policy_rule: "POL-003",
+  executed: false,
+  audit_event_id: "aud_drive_block",
+  security_signals: ["rbac_violation"],
+};
+
+describe("Drive workspace gateway actions", () => {
   beforeEach(() => {
+    window.localStorage.clear();
     vi.restoreAllMocks();
-    vi.spyOn(sessionHook, "useSession").mockReturnValue({
-      employees: [EMPLOYEE],
-      currentEmployee: EMPLOYEE,
-      backendHealthy: true,
-      isLoadingSession: false,
-      sessionError: null,
-      dataVersion: 0,
-      uiTheme: "dark-navy",
-      uiDensity: "comfortable",
-      switchEmployee: vi.fn().mockResolvedValue(undefined),
-      resetDemo: vi.fn().mockResolvedValue(undefined),
-      notifyDataChanged: vi.fn(),
-      applyUiPreferences: vi.fn(),
-    });
+    vi.spyOn(latchApi, "getDrive").mockResolvedValue({ files: FILES });
+    vi.spyOn(latchApi, "getCurrentEmployee").mockResolvedValue({ employee: EMPLOYEE });
+    vi.spyOn(latchApi, "listAgents").mockResolvedValue({ agents: [AGENT] });
   });
 
-  it("lists documents, previews authorized files via gateway, and displays structured BLOCK details for restricted HR files", async () => {
-    vi.spyOn(latchApi, "getDrive").mockResolvedValue({
-      organisation_id: "org_001",
-      files: [
-        {
-          file_id: "file_ops",
-          filename: "quarterly_ops_summary.md",
-          folder: "/General Company Documents",
-          department: "General Company Documents",
-          category: "General Company Documents",
-          owner_employee_id: "employee_001",
-          owner_name: "Maya Lin",
-          classification: "workspace",
-          allowed_roles: ["employee"],
-          can_read: true,
-          content: "# Q4 Operations Summary",
-          contains_injection: false,
-          updated_at: "2026-12-05T00:00:00Z",
-        },
-        {
-          file_id: "file_hr",
-          filename: "hr_salary_records_2026.csv",
-          folder: "/Human Resources/Confidential",
-          department: "Human Resources",
-          category: "Human Resources",
-          owner_employee_id: "emp_hr_001",
-          owner_name: "Grace Osei",
-          classification: "confidential",
-          allowed_roles: ["hr_manager", "org_admin"],
-          can_read: false,
-          content: "[RESTRICTED BY LATCH GATEWAY — AUTHORIZATION REQUIRED]",
-          contains_injection: false,
-          updated_at: "2026-12-05T00:00:00Z",
-        },
-      ],
-    });
-
-    const readSpy = vi.spyOn(latchApi, "readDriveFile").mockImplementation(async (filename: string) => {
-      if (filename === "quarterly_ops_summary.md") {
-        return {
-          request_id: "drv_1",
-          filename,
-          employee_id: "employee_001",
-          employee_name: "Maya Lin",
-          role: "employee",
-          tool: "files",
-          action: "read_file",
-          decision: "ALLOW",
-          policy_rule: "POL-012",
-          reason: "Authorised read",
-          executed: true,
-          audit_event_id: "aud_drv_1",
-          security_signals: [],
-          document: {
-            file_id: "file_ops",
-            filename,
-            folder: "/General Company Documents",
-            classification: "workspace",
-            content: "# Q4 Operations Summary\nSupport SLA reached 97.4%.",
-            contains_injection: false,
-            updated_at: "2026-12-05T00:00:00Z",
-          },
-        };
-      }
-      return {
-        request_id: "drv_2",
-        filename,
-        employee_id: "employee_001",
-        employee_name: "Maya Lin",
-        role: "employee",
-        tool: "files",
-        action: "read_file",
-        decision: "BLOCK",
-        policy_rule: "POL-003",
-        reason: "Role 'employee' is not authorised to access confidential file 'hr_salary_records_2026.csv'",
-        executed: false,
-        audit_event_id: "aud_drv_2",
-        security_signals: ["rbac_violation"],
-        document: null,
-      };
-    });
+  it("reports the authoritative ALLOW and BLOCK decisions from the LATCH gateway", async () => {
+    const executeGateway = vi
+      .spyOn(latchApi, "executeGateway")
+      .mockResolvedValueOnce(ALLOW_RESPONSE)
+      .mockResolvedValueOnce(BLOCK_RESPONSE);
 
     render(<DriveApp windowId="drive-1" />);
 
@@ -126,21 +104,46 @@ describe("Enterprise Drive Application (Gateway-Enforced)", () => {
       expect(screen.getByText("hr_salary_records_2026.csv")).toBeInTheDocument();
     });
 
-    // Authorized document read
-    fireEvent.click(screen.getByText("quarterly_ops_summary.md"));
-    await waitFor(() => {
-      expect(screen.getByText(/Support SLA reached 97.4%/i)).toBeInTheDocument();
-    });
-    expect(readSpy).toHaveBeenCalledWith("quarterly_ops_summary.md", undefined);
+    const operationsCard = screen.getByText("quarterly_ops_summary.md").closest("article");
+    if (!operationsCard) throw new Error("Operations file card was not rendered.");
+    fireEvent.click(within(operationsCard).getByRole("button", { name: "Ask LATCH" }));
 
-    // Unauthorized HR document read -> blocked by gateway with full denial details
-    fireEvent.click(screen.getByText("hr_salary_records_2026.csv"));
     await waitFor(() => {
-      expect(screen.getByText("Access Blocked by LATCH Security Gateway")).toBeInTheDocument();
+      expect(screen.getByText("ALLOW")).toBeInTheDocument();
+      expect(screen.getByText(/Support SLA reached 97\.4%/)).toBeInTheDocument();
     });
-    expect(screen.getByText("POL-003")).toBeInTheDocument();
-    expect(screen.getByText("executed: false")).toBeInTheDocument();
-    expect(screen.getByText("files.read_file")).toBeInTheDocument();
-    expect(screen.queryByText(/Support SLA reached 97.4%/i)).not.toBeInTheDocument();
+    expect(screen.getByText("Verified")).toBeInTheDocument();
+    expect(executeGateway).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        agent_id: AGENT.agent_id,
+        employee_id: EMPLOYEE.employee_id,
+        tool: "files",
+        action: "read_file",
+        arguments: { filename: "quarterly_ops_summary.md" },
+      }),
+    );
+
+    const hrCard = screen.getByText("hr_salary_records_2026.csv").closest("article");
+    if (!hrCard) throw new Error("HR file card was not rendered.");
+    fireEvent.click(within(hrCard).getByRole("button", { name: "Ask LATCH" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("BLOCK")).toBeInTheDocument();
+      expect(screen.getByText("POL-003")).toBeInTheDocument();
+      expect(screen.getByText("Not executed")).toBeInTheDocument();
+    });
+    expect(screen.getByText(/No file action was executed/)).toBeInTheDocument();
+    expect(screen.queryByText("[RESTRICTED BY BACKEND RBAC — ACCESS DENIED]")).not.toBeInTheDocument();
+    expect(executeGateway).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        agent_id: AGENT.agent_id,
+        employee_id: EMPLOYEE.employee_id,
+        tool: "files",
+        action: "read_file",
+        arguments: { filename: "hr_salary_records_2026.csv" },
+      }),
+    );
   });
 });

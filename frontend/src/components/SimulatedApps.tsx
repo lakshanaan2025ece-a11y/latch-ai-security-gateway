@@ -101,11 +101,21 @@ export function SimulatedApps({
                 className="btn btn-primary"
                 onClick={async () => {
                   if (!composeSubject.trim()) return;
-                  await latchApi.sendMail(composeTo, composeSubject, composeBody);
-                  setComposeSubject("");
-                  setComposeBody("");
-                  setStatusMsg("Email sent to simulated mailbox.");
-                  await onRefreshAll();
+                  try {
+                    const result = await latchApi.sendMail(composeTo, composeSubject, composeBody);
+                    if (result.status === "sent") {
+                      setComposeSubject("");
+                      setComposeBody("");
+                      setStatusMsg("Email sent through the LATCH gateway to the simulated mailbox.");
+                      await onRefreshAll();
+                    } else if (result.status === "pending_approval") {
+                      setStatusMsg(`LATCH requires approval before sending this external email${result.approval_id ? ` (${result.approval_id})` : ""}.`);
+                    } else {
+                      setStatusMsg(`LATCH blocked this email: ${result.reason}`);
+                    }
+                  } catch (error) {
+                    setStatusMsg(error instanceof Error ? error.message : "The email could not be sent.");
+                  }
                 }}
               >
                 Send Email

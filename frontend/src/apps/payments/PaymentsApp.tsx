@@ -425,9 +425,12 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
           <span className="paytm-sandbox-tag">Sandbox</span>
         </div>
 
-        <label className="paytm-search-box" aria-label="Search payments, invoices, and transaction IDs">
-          <Search size={14} color="#64748b" />
+        <label className="paytm-search-box">
+          <Search size={14} color="#64748b" aria-hidden="true" />
+          <span className="paytm-visually-hidden">Search payments, invoices, and transaction IDs</span>
           <input
+            type="search"
+            id="payments-search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search vendor, invoice, TXN ID..."
@@ -451,7 +454,7 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
             </select>
           </div>
 
-          <span className={`paytm-status-pill ${backendLive ? "" : "offline"}`}>
+          <span className={`paytm-status-pill ${backendLive ? "" : "offline"}`} role="status" aria-live="polite">
             <span className="paytm-status-dot" />
             {backendLive ? "Gateway Live" : "Offline"}
           </span>
@@ -469,7 +472,8 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
         </div>
       </header>
 
-      <div className="paytm-body">
+      <main className="paytm-body" aria-busy={loading || submitting}>
+        <h1 className="paytm-visually-hidden">LATCH Pay payments workspace</h1>
         {/* Paytm Signature Navy Treasury Hero Banner */}
         <section className="paytm-hero-card">
           <div className="paytm-hero-top">
@@ -523,6 +527,7 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
           <button
             type="button"
             className={`paytm-quick-tile ${activeTab === "home" ? "active" : ""}`}
+            aria-current={activeTab === "home" ? "page" : undefined}
             onClick={() => setActiveTab("home")}
           >
             <span className="paytm-quick-icon">
@@ -548,6 +553,7 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
           <button
             type="button"
             className={`paytm-quick-tile ${activeTab === "invoices" ? "active" : ""}`}
+            aria-current={activeTab === "invoices" ? "page" : undefined}
             onClick={() => setActiveTab("invoices")}
           >
             <span className="paytm-quick-icon">
@@ -559,6 +565,7 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
           <button
             type="button"
             className={`paytm-quick-tile ${activeTab === "passbook" ? "active" : ""}`}
+            aria-current={activeTab === "passbook" ? "page" : undefined}
             onClick={() => setActiveTab("passbook")}
           >
             <span className="paytm-quick-icon">
@@ -570,6 +577,7 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
           <button
             type="button"
             className={`paytm-quick-tile ${activeTab === "approvals" ? "active" : ""}`}
+            aria-current={activeTab === "approvals" ? "page" : undefined}
             onClick={() => setActiveTab("approvals")}
           >
             {pendingFinanceApprovals.length > 0 && (
@@ -584,6 +592,7 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
           <button
             type="button"
             className={`paytm-quick-tile ${activeTab === "policy" ? "active" : ""}`}
+            aria-current={activeTab === "policy" ? "page" : undefined}
             onClick={() => setActiveTab("policy")}
           >
             <span className="paytm-quick-icon">
@@ -603,7 +612,7 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
           </div>
         )}
         {actionMsg && (
-          <div className="paytm-banner info">
+          <div className="paytm-banner info" role="status" aria-live="polite">
             <span>{actionMsg}</span>
             <button type="button" className="paytm-btn-outline" onClick={() => setActionMsg(null)}>
               Dismiss
@@ -615,13 +624,13 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
         {activeTab === "home" && (
           <div className="paytm-grid-2">
             {/* Left Column: Paytm Send Money Form */}
-            <form className="paytm-card" onSubmit={(e) => void handlePaySubmit(e)}>
+            <form className="paytm-card" onSubmit={(e) => void handlePaySubmit(e)} aria-labelledby="paytm-payment-form-heading">
               <div className="paytm-card-head">
                 <div>
-                  <div className="paytm-card-title">
+                  <h2 className="paytm-card-title" id="paytm-payment-form-heading">
                     <Building2 size={17} />
                     Pay Vendor / Transfer
-                  </div>
+                  </h2>
                   <div className="paytm-card-sub">
                     Every payment routes through <span className="paytm-mono">POST /api/v1/gateway/execute</span>
                   </div>
@@ -629,10 +638,10 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
               </div>
 
               {/* Recent / Saved Vendor Contacts */}
-              <div>
-                <div className="paytm-label" style={{ marginBottom: 6 }}>
+              <fieldset className="paytm-vendor-fieldset">
+                <legend className="paytm-label paytm-fieldset-label">
                   Verified Vendors & Security Test Targets
-                </div>
+                </legend>
                 <div className="paytm-contacts-row">
                   {vendorShortcuts.map((v) => {
                     const selected = recipientId === v.recipient_id;
@@ -641,6 +650,8 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
                         key={v.recipient_id}
                         type="button"
                         className={`paytm-contact-chip ${selected ? "selected" : ""} ${v.isBlockedTest ? "danger" : ""}`}
+                        aria-label={`Select ${v.recipient_name}, recipient ${v.recipient_id}`}
+                        aria-pressed={selected}
                         onClick={() => {
                           setRecipientId(v.recipient_id);
                           setRecipientName(v.recipient_name);
@@ -650,7 +661,7 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
                           }
                         }}
                       >
-                        <span className="paytm-avatar">{v.initials}</span>
+                        <span className="paytm-avatar" aria-hidden="true">{v.initials}</span>
                         <span className="paytm-contact-name" title={v.recipient_name}>
                           {v.recipient_name}
                         </span>
@@ -659,18 +670,21 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
                     );
                   })}
                 </div>
-              </div>
+              </fieldset>
 
               {/* Big Paytm Amount Box */}
               <div className="paytm-amount-box">
-                <div className="paytm-label">Amount (USD)</div>
+                <label className="paytm-label" htmlFor="paytm-amount">Amount (USD)</label>
                 <div className="paytm-amount-row">
-                  <span className="paytm-currency-symbol">$</span>
+                  <span className="paytm-currency-symbol" aria-hidden="true">$</span>
                   <input
+                    id="paytm-amount"
                     className="paytm-amount-input paytm-tabular"
                     type="number"
                     min="0"
                     step="0.01"
+                    inputMode="decimal"
+                    aria-describedby="paytm-amount-policy"
                     value={amountInput}
                     onChange={(e) => setAmountInput(e.target.value)}
                     placeholder="0.00"
@@ -766,7 +780,7 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
                 />
               </label>
 
-              <div className={`paytm-policy-hint ${policyPreview.tone}`}>
+              <div className={`paytm-policy-hint ${policyPreview.tone}`} id="paytm-amount-policy" role="status" aria-live="polite">
                 {policyPreview.tone === "allow" ? (
                   <CheckCircle2 size={15} />
                 ) : policyPreview.tone === "warn" ? (
@@ -870,10 +884,10 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
               <section className="paytm-card">
                 <div className="paytm-card-head">
                   <div>
-                    <div className="paytm-card-title">
+                    <h2 className="paytm-card-title">
                       <History size={16} />
                       Recent Passbook Activity
-                    </div>
+                    </h2>
                     <div className="paytm-card-sub">Live rows from SQLite `payment_requests`</div>
                   </div>
                   <button
@@ -894,6 +908,7 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
                         key={p.payment_request_id}
                         type="button"
                         className="paytm-txn-row"
+                        aria-label={`View receipt for ${p.recipient_name}, ${formatUsd(p.amount)}, status ${p.status}`}
                         onClick={() => setSelectedReceipt(p)}
                       >
                         <div className="paytm-txn-left">
@@ -925,15 +940,15 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
           <section className="paytm-card">
             <div className="paytm-card-head">
               <div>
-                <div className="paytm-card-title">
+                <h2 className="paytm-card-title">
                   <History size={17} />
                   Enterprise Passbook & Receipts ({filteredPayments.length})
-                </div>
+                </h2>
                 <div className="paytm-card-sub">
                   Click any entry to inspect its full receipt, approval binding hash, and LATCH audit events.
                 </div>
               </div>
-              <div className="paytm-filter-bar">
+              <div className="paytm-filter-bar" role="group" aria-label="Filter payment history">
                 {(
                   [
                     ["all", "All"],
@@ -946,6 +961,7 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
                     key={key}
                     type="button"
                     className={`paytm-filter-pill ${passbookFilter === key ? "active" : ""}`}
+                    aria-pressed={passbookFilter === key}
                     onClick={() => setPassbookFilter(key)}
                   >
                     {label}
@@ -963,6 +979,7 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
                     key={p.payment_request_id}
                     type="button"
                     className="paytm-txn-row"
+                    aria-label={`View receipt for ${p.recipient_name}, ${formatUsd(p.amount)}, status ${p.status}`}
                     onClick={() => setSelectedReceipt(p)}
                   >
                     <div className="paytm-txn-left">
@@ -999,10 +1016,10 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
             <section className="paytm-card">
               <div className="paytm-card-head">
                 <div>
-                  <div className="paytm-card-title">
+                  <h2 className="paytm-card-title">
                     <FileText size={17} />
                     Vendor Invoices ({filteredInvoices.length})
-                  </div>
+                  </h2>
                   <div className="paytm-card-sub">Verify PO match via LATCH Gateway or load into Pay Vendor</div>
                 </div>
               </div>
@@ -1031,8 +1048,9 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
               ) : (
                 <div className="paytm-txn-list">
                   {filteredInvoices.map((inv) => (
-                    <div
+                    <article
                       key={inv.invoice_id}
+                      aria-labelledby={`paytm-invoice-${inv.invoice_id}`}
                       style={{
                         border: "1px solid #e2e8f0",
                         borderRadius: 12,
@@ -1044,7 +1062,9 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
                     >
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
                         <div>
-                          <div style={{ fontWeight: 700, color: "#002970" }}>{inv.vendor_name}</div>
+                          <h3 id={`paytm-invoice-${inv.invoice_id}`} style={{ fontWeight: 700, color: "#002970", margin: 0 }}>
+                            {inv.vendor_name}
+                          </h3>
                           <div className="paytm-mono" style={{ fontSize: 11.5, color: "#64748b" }}>
                             {inv.invoice_id} · PO: {inv.po_id} · Due: {inv.due_date}
                           </div>
@@ -1078,7 +1098,7 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
                           </button>
                         )}
                       </div>
-                    </div>
+                    </article>
                   ))}
                 </div>
               )}
@@ -1087,18 +1107,19 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
             <section className="paytm-card">
               <div className="paytm-card-head">
                 <div>
-                  <div className="paytm-card-title">
+                  <h2 className="paytm-card-title">
                     <FileCheck2 size={17} />
                     Approved Purchase Orders ({finance?.purchase_orders.length ?? 0})
-                  </div>
+                  </h2>
                   <div className="paytm-card-sub">Authorised vendor baselines used for invoice matching</div>
                 </div>
               </div>
 
               <div className="paytm-txn-list">
                 {(finance?.purchase_orders ?? []).map((po) => (
-                  <div
+                  <article
                     key={po.po_id}
+                    aria-labelledby={`paytm-po-${po.po_id}`}
                     style={{
                       border: "1px solid #e2e8f0",
                       borderRadius: 12,
@@ -1109,7 +1130,9 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
                     }}
                   >
                     <div>
-                      <div style={{ fontWeight: 700, color: "#172033" }}>{po.vendor_name}</div>
+                      <h3 id={`paytm-po-${po.po_id}`} style={{ fontWeight: 700, color: "#172033", margin: 0 }}>
+                        {po.vendor_name}
+                      </h3>
                       <div className="paytm-mono" style={{ fontSize: 11.5, color: "#64748b" }}>
                         {po.po_id} · {po.recipient_id}
                       </div>
@@ -1121,7 +1144,7 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
                       </div>
                       <span className={`paytm-badge ${getStatusTone(po.status)}`}>{po.status}</span>
                     </div>
-                  </div>
+                  </article>
                 ))}
               </div>
             </section>
@@ -1133,10 +1156,10 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
           <section className="paytm-card">
             <div className="paytm-card-head">
               <div>
-                <div className="paytm-card-title">
+                <h2 className="paytm-card-title">
                   <BadgeCheck size={17} />
                   LATCH Finance Approvals Queue ({financeApprovals.length})
-                </div>
+                </h2>
                 <div className="paytm-card-sub">
                   Parameter-bound SHA-256 approvals. Self-approval is blocked; requires{" "}
                   <span className="paytm-mono">finance_manager</span>,{" "}
@@ -1160,8 +1183,9 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
                   const isSelf = currentEmployee?.employee_id === apr.employee_id;
 
                   return (
-                    <div
+                    <article
                       key={apr.approval_id}
+                      aria-labelledby={`paytm-approval-${apr.approval_id}`}
                       style={{
                         border: "1px solid #e2e8f0",
                         borderRadius: 14,
@@ -1174,9 +1198,9 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
                     >
                       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
                         <div>
-                          <div style={{ fontSize: 14.5, fontWeight: 700, color: "#002970" }}>
+                          <h3 id={`paytm-approval-${apr.approval_id}`} style={{ fontSize: 14.5, fontWeight: 700, color: "#002970", margin: 0 }}>
                             {recipient} — <span className="paytm-tabular">{formatUsd(amount)}</span>
-                          </div>
+                          </h3>
                           <div className="paytm-mono" style={{ fontSize: 11.5, color: "#64748b" }}>
                             {apr.approval_id} · Requester: {apr.employee_id} · Ref: {refText}
                           </div>
@@ -1233,7 +1257,7 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
                           {apr.comment ? ` · "${apr.comment}"` : ""}
                         </div>
                       )}
-                    </div>
+                    </article>
                   );
                 })}
               </div>
@@ -1247,10 +1271,10 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
             <section className="paytm-card">
               <div className="paytm-card-head">
                 <div>
-                  <div className="paytm-card-title">
+                  <h2 className="paytm-card-title">
                     <ShieldCheck size={17} />
                     Deterministic Payment Rules
-                  </div>
+                  </h2>
                   <div className="paytm-card-sub">Enforced server-side in `backend/app/policies/engine.py`</div>
                 </div>
               </div>
@@ -1286,10 +1310,10 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
             <section className="paytm-card">
               <div className="paytm-card-head">
                 <div>
-                  <div className="paytm-card-title">
+                  <h2 className="paytm-card-title">
                     <History size={17} />
                     Finance Audit Events ({financeAuditEvents.length})
-                  </div>
+                  </h2>
                   <div className="paytm-card-sub">Append-only gateway trail for tool=&quot;finance&quot;</div>
                 </div>
               </div>
@@ -1299,7 +1323,7 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
               ) : (
                 <div className="paytm-txn-list">
                   {financeAuditEvents.slice(0, 10).map((evt) => (
-                    <div
+                    <article
                       key={evt.audit_event_id}
                       style={{
                         border: "1px solid #e2e8f0",
@@ -1318,14 +1342,14 @@ export function PaymentsApp({ windowId }: { windowId: string }) {
                       <div className="paytm-mono" style={{ fontSize: 10.5, color: "#64748b", marginTop: 3 }}>
                         {evt.audit_event_id} · actor={evt.actor_id} · executed={String(evt.executed)}
                       </div>
-                    </div>
+                    </article>
                   ))}
                 </div>
               )}
             </section>
           </div>
         )}
-      </div>
+      </main>
 
       {selectedReceipt && (
         <PaymentReceiptModal

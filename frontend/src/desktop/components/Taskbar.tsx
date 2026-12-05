@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LayoutGrid, Layers, RotateCcw } from "lucide-react";
+import { Bell, LayoutGrid, Layers, RotateCcw, Settings, ShieldCheck, Users } from "lucide-react";
 import { useSession } from "../../shared/context/SessionContext";
 import { useWindowManager } from "../context/WindowManagerContext";
 import { getAppManifest } from "../registry/appRegistry";
@@ -7,141 +7,216 @@ import { DESKTOP_LAYOUT, DESKTOP_Z_INDEX } from "../types/desktop";
 
 interface TaskbarProps {
   onSwitchToClassic: () => void;
+  peoplePanelOpen: boolean;
+  onTogglePeoplePanel: () => void;
+  notificationsOpen: boolean;
+  onToggleNotifications: () => void;
 }
 
-export function Taskbar({ onSwitchToClassic }: TaskbarProps) {
+export function Taskbar({
+  onSwitchToClassic,
+  peoplePanelOpen,
+  onTogglePeoplePanel,
+  notificationsOpen,
+  onToggleNotifications,
+}: TaskbarProps) {
   const {
     windows,
     focusedWindowId,
     isLauncherOpen,
     toggleLauncher,
+    openApp,
     focusWindow,
     minimizeWindow,
   } = useWindowManager();
 
-  const { employees, currentEmployee, backendHealthy, switchEmployee, resetDemo } = useSession();
+  const { currentEmployee, backendHealthy, showTaskbarClock, resetDemo } = useSession();
 
-  const [clock, setClock] = useState(() =>
-    new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-  );
+  const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
-    const id = window.setInterval(() => {
-      setClock(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
-    }, 15000);
+    const id = window.setInterval(() => setNow(new Date()), 15000);
     return () => window.clearInterval(id);
   }, []);
+
+  const clock = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const dateLabel = now.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
 
   return (
     <footer
       className="desktop-taskbar"
       style={{ height: DESKTOP_LAYOUT.TASKBAR_HEIGHT, zIndex: DESKTOP_Z_INDEX.TASKBAR }}
-      aria-label="Desktop taskbar"
+      aria-label="Desktop dock"
     >
-      <div className="taskbar-left">
-        <button
-          type="button"
-          className={`taskbar-launcher-btn ${isLauncherOpen ? "active" : ""}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            toggleLauncher();
-          }}
-          aria-expanded={isLauncherOpen}
-          aria-label="Open application launcher"
+      <div className="desktop-dock-pill" onClick={(e) => e.stopPropagation()}>
+        <div className="taskbar-left">
+          <button
+            type="button"
+            className={`taskbar-launcher-btn ${isLauncherOpen ? "active" : ""}`}
+            onClick={() => toggleLauncher()}
+            aria-expanded={isLauncherOpen}
+            aria-label="Open application launcher"
+          >
+            <LayoutGrid size={15} aria-hidden="true" />
+            <span>Apps</span>
+          </button>
+        </div>
+
+        <div className="dock-divider" aria-hidden="true" />
+
+        <div
+          className="taskbar-windows"
+          role={windows.length > 0 ? "list" : "group"}
+          aria-label="Open application windows"
         >
-          <LayoutGrid size={16} aria-hidden="true" />
-          <span>LATCH</span>
-        </button>
+          {windows.length === 0 ? (
+            <span className="dock-empty-hint">No open windows</span>
+          ) : (
+            windows.map((win) => {
+              const manifest = getAppManifest(win.appId);
+              const Icon = manifest.icon;
+              const isFocused = focusedWindowId === win.windowId && !win.isMinimized;
+
+              return (
+                <button
+                  key={win.windowId}
+                  type="button"
+                  role="listitem"
+                  className={`taskbar-window-btn ${isFocused ? "focused" : ""} ${win.isMinimized ? "minimized" : ""}`}
+                  onClick={() => {
+                    if (isFocused) {
+                      minimizeWindow(win.windowId);
+                    } else {
+                      focusWindow(win.windowId);
+                    }
+                  }}
+                  aria-label={win.isMinimized ? `Restore ${win.title}` : `Focus ${win.title}`}
+                  title={win.isMinimized ? `Restore ${win.title}` : win.title}
+                >
+                  <span className="taskbar-window-icon" style={{ color: manifest.accentColor }}>
+                    <Icon size={15} aria-hidden="true" />
+                  </span>
+                  <span className="taskbar-window-label">{manifest.shortName}</span>
+                  <span className="dock-running-indicator" aria-hidden="true" />
+                </button>
+              );
+            })
+          )}
+        </div>
+
+        <div className="dock-divider" aria-hidden="true" />
+
+        <div className="taskbar-right">
+          <button
+            type="button"
+            className="dock-action-btn"
+            onClick={() => openApp("settings")}
+            aria-label="Open Settings"
+            title="Settings"
+          >
+            <Settings size={14} aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            className={`dock-action-btn ${notificationsOpen ? "active" : ""}`}
+            onClick={onToggleNotifications}
+            aria-label="Open notifications"
+            aria-expanded={notificationsOpen}
+            title="Gateway notifications"
+          >
+            <Bell size={14} aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            className={`dock-user-btn ${peoplePanelOpen ? "active" : ""}`}
+            onClick={onTogglePeoplePanel}
+            aria-label="Toggle People panel and demo identity switcher"
+            aria-pressed={peoplePanelOpen}
+            title="Switch demo employee via People panel"
+          >
+            <Users size={13} aria-hidden="true" />
+            <span className="dock-user-name">{currentEmployee?.name ?? "Demo User"}</span>
+          </button>
+
+          <button
+            type="button"
+            className="dock-action-btn"
+            onClick={() => void resetDemo()}
+            aria-label="Reset demo database"
+            title="Reset demo state"
+          >
+            <RotateCcw size={13} aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            className="dock-classic-btn"
+            onClick={onSwitchToClassic}
+            title="Open Classic Workspace"
+          >
+            <Layers size={13} aria-hidden="true" />
+            <span>Classic</span>
+          </button>
+
+          <span
+            role="status"
+            className={`taskbar-status-dot ${backendHealthy ? "online" : "offline"}`}
+            title={backendHealthy ? "LATCH Gateway Live" : "LATCH Gateway Offline"}
+            aria-label={backendHealthy ? "LATCH Gateway Live" : "LATCH Gateway Offline"}
+          />
+
+          {showTaskbarClock && (
+            <div className="dock-clock-block">
+              <span className="taskbar-clock mono">{clock}</span>
+              <span className="taskbar-date">{dateLabel}</span>
+            </div>
+          )}
+        </div>
       </div>
 
-      <div className="taskbar-windows" role="list" aria-label="Open application windows">
-        {windows.map((win) => {
-          const manifest = getAppManifest(win.appId);
-          const Icon = manifest.icon;
-          const isFocused = focusedWindowId === win.windowId && !win.isMinimized;
-
-          return (
-            <button
-              key={win.windowId}
-              type="button"
-              role="listitem"
-              className={`taskbar-window-btn ${isFocused ? "focused" : ""} ${win.isMinimized ? "minimized" : ""}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (isFocused) {
-                  minimizeWindow(win.windowId);
-                } else {
-                  focusWindow(win.windowId);
-                }
-              }}
-              aria-label={win.isMinimized ? `Restore ${win.title}` : `Focus ${win.title}`}
-              title={win.isMinimized ? `Restore ${win.title}` : win.title}
-            >
-              <span className="taskbar-window-icon" style={{ color: manifest.accentColor }}>
-                <Icon size={15} aria-hidden="true" />
-              </span>
-              <span className="taskbar-window-label">{manifest.shortName}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="taskbar-right">
-        {employees.length > 0 && (
-          <div className="taskbar-session" onClick={(e) => e.stopPropagation()}>
-            <label htmlFor="taskbar-role-select" className="sr-only">
-              Active employee demo session
-            </label>
-            <select
-              id="taskbar-role-select"
-              className="taskbar-session-select"
-              value={currentEmployee?.employee_id ?? "employee_001"}
-              onChange={(e) => void switchEmployee(e.target.value)}
-              aria-label="Switch demo employee session"
-            >
-              {employees.map((emp) => (
-                <option key={emp.employee_id} value={emp.employee_id}>
-                  {emp.name} ({emp.role})
-                </option>
-              ))}
-            </select>
+      {notificationsOpen && (
+        <div
+          className="dock-notifications-popover"
+          style={{ zIndex: DESKTOP_Z_INDEX.LAUNCHER }}
+          role="dialog"
+          aria-label="System notifications"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="dock-notif-head">
+            <ShieldCheck size={14} aria-hidden="true" />
+            <span>LATCH System Status</span>
           </div>
-        )}
-
-        <button
-          type="button"
-          className="taskbar-classic-btn"
-          onClick={(e) => {
-            e.stopPropagation();
-            void resetDemo();
-          }}
-          aria-label="Reset demo database"
-          title="Reset demo state"
-        >
-          <RotateCcw size={13} aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          className="taskbar-classic-btn"
-          onClick={(e) => {
-            e.stopPropagation();
-            onSwitchToClassic();
-          }}
-          title="Open Classic Workspace"
-        >
-          <Layers size={14} aria-hidden="true" />
-          <span>Classic</span>
-        </button>
-
-        <span
-          className={`taskbar-status-dot ${backendHealthy ? "online" : "offline"}`}
-          title={backendHealthy ? "LATCH Gateway Live" : "LATCH Gateway Offline"}
-          aria-label={backendHealthy ? "LATCH Gateway Live" : "LATCH Gateway Offline"}
-        />
-
-        <span className="taskbar-clock mono">{clock}</span>
-      </div>
+          <div className="dock-notif-body">
+            <div className="dock-notif-row">
+              <span>Security Gateway</span>
+              <span className={`badge ${backendHealthy ? "badge-allow" : "badge-block"}`}>
+                {backendHealthy ? "Online" : "Offline"}
+              </span>
+            </div>
+            <div className="dock-notif-row">
+              <span>Active Session</span>
+              <span className="mono">{currentEmployee?.role ?? "—"}</span>
+            </div>
+            <div className="dock-notif-row">
+              <span>Open Windows</span>
+              <span className="mono">{windows.length}</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary"
+            style={{ width: "100%", justifyContent: "center" }}
+            onClick={() => {
+              onToggleNotifications();
+              openApp("latch-security");
+            }}
+          >
+            Open LATCH Security Center
+          </button>
+        </div>
+      )}
     </footer>
   );
 }

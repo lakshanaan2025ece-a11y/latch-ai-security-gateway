@@ -40,7 +40,10 @@ function mockSession(profile = EMPLOYEE_PROFILE) {
     sessionError: null,
     dataVersion: 0,
     uiTheme: "dark-navy",
+    uiAccent: "blue",
     uiDensity: "comfortable",
+    showDesktopIcons: true,
+    showTaskbarClock: true,
     switchEmployee: vi.fn().mockResolvedValue(undefined),
     resetDemo: vi.fn().mockResolvedValue(undefined),
     notifyDataChanged: vi.fn(),
@@ -249,8 +252,31 @@ describe("LATCH Desktop Registry, Work Agent, LATCH Security & Settings", () => 
         job_title: "Operations Specialist",
         role: "employee",
         theme: "dark-navy",
+        accent_color: "blue",
         density: "comfortable",
         notifications_enabled: true,
+        notify_security_alerts: true,
+        notify_approvals: true,
+        notify_work_agent: true,
+        notify_system: true,
+        language: "en-US",
+        date_format: "YYYY-MM-DD",
+        time_format: "24h",
+        timezone: "UTC",
+      },
+      system: {
+        show_desktop_icons: true,
+        show_taskbar_clock: true,
+        dock_position: "bottom",
+        window_focus_mode: "click-to-focus",
+        minimize_preserves_state: true,
+        shortcuts: [],
+        storage: {
+          engine: "SQLite",
+          audit_events_count: 0,
+          agent_runs_count: 0,
+          demo_reset_supported: true,
+        },
       },
       agent: {
         agent_id: "agent_001",
@@ -278,13 +304,22 @@ describe("LATCH Desktop Registry, Work Agent, LATCH Security & Settings", () => 
         organisation_id: "org_001",
         name: "Northstar Meridian Technologies",
         primary_domain: "northstar-meridian.test",
+        can_manage_organization: false,
         employee_count: 6,
         employees: [],
+        teams: [],
         available_apps: ["Work Agent", "LATCH Security", "Settings"],
       },
       integrations: [
         { id: "gemini-llm", name: "Google Gemini", status: "not_connected", detail: "Fallback active" },
       ],
+      about: {
+        product_name: "LATCH AI Security Gateway",
+        version: "0.6.0-desktop-os",
+        backend_status: "Healthy",
+        gateway_mode: "Deterministic Policy Engine (Fail-Closed)",
+        docs_url: "http://127.0.0.1:8000/docs",
+      },
     });
     const savePersonalSpy = vi.spyOn(latchApi, "updatePersonalSettings").mockResolvedValue({ saved: true });
 
@@ -294,18 +329,18 @@ describe("LATCH Desktop Registry, Work Agent, LATCH Security & Settings", () => 
       expect(screen.getByLabelText("Display Name")).toHaveValue("Maya Lin");
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /Save Personal Settings/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Save$/i }));
     await waitFor(() => {
       expect(savePersonalSpy).toHaveBeenCalled();
     });
 
-    // Navigate to Security tab -> input must be disabled for non-admin employee
-    fireEvent.click(screen.getByRole("tab", { name: "Security" }));
+    // Navigate to Security & Privacy tab -> input must be disabled for non-admin employee
+    fireEvent.click(screen.getByRole("tab", { name: /Security & Privacy/i }));
     expect(screen.getByLabelText("Payment Human Approval Threshold (USD)")).toBeDisabled();
     expect(screen.getByText(/Read-only view/i)).toBeInTheDocument();
 
-    // Navigate to Integrations tab -> honest Not Connected status
-    fireEvent.click(screen.getByRole("tab", { name: "Integrations" }));
+    // Navigate to Organisation tab -> honest Not Connected status in Integrations
+    fireEvent.click(screen.getByRole("tab", { name: /Organisation/i }));
     expect(screen.getByText("Not Connected")).toBeInTheDocument();
   });
 });

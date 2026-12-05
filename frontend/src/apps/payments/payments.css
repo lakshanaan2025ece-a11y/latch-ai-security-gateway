@@ -26,6 +26,25 @@
   font-variant-numeric: tabular-nums;
 }
 
+.paytm-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.paytm-app-root button:focus-visible,
+.paytm-app-root input:focus-visible,
+.paytm-app-root select:focus-visible {
+  outline: 3px solid #006d9e;
+  outline-offset: 2px;
+}
+
 /* Top Paytm-style App Header */
 .paytm-topbar {
   position: sticky;
@@ -61,7 +80,7 @@
 }
 
 .paytm-wordmark-cyan {
-  color: #00baf2;
+  color: #006d9e;
 }
 
 .paytm-sandbox-tag {
@@ -86,12 +105,13 @@
   border: 1px solid #dbe4f0;
   border-radius: 999px;
   padding: 6px 12px;
+  min-height: 44px;
   transition: border-color 0.14s ease, background 0.14s ease;
 }
 
 .paytm-search-box:focus-within {
   background: #ffffff;
-  border-color: #00baf2;
+  border-color: #006d9e;
 }
 
 .paytm-search-box input {
@@ -122,6 +142,7 @@
   border: 1px solid #dbe4f0;
   border-radius: 8px;
   padding: 4px 8px;
+  min-height: 44px;
 }
 
 .paytm-session-select {
@@ -133,6 +154,7 @@
   font-weight: 600;
   cursor: pointer;
   max-width: 195px;
+  min-height: 34px;
 }
 
 .paytm-status-pill {
@@ -165,8 +187,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
   border-radius: 8px;
   border: 1px solid #dbe4f0;
   background: #ffffff;
@@ -177,7 +200,7 @@
 
 .paytm-icon-btn:hover:not(:disabled) {
   background: #f0f9ff;
-  border-color: #00baf2;
+  border-color: #006d9e;
 }
 
 .paytm-icon-btn:disabled {
@@ -192,6 +215,15 @@
   flex-direction: column;
   gap: 14px;
   flex: 1;
+}
+
+.paytm-vendor-fieldset {
+  min-width: 0;
+  border: 0;
+}
+
+.paytm-vendor-fieldset legend {
+  margin-bottom: 6px;
 }
 
 /* Hero Wallet / Enterprise Treasury Banner (Paytm Signature Navy Gradient) */
@@ -311,16 +343,17 @@
   color: #172033;
   cursor: pointer;
   transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+  min-height: 88px;
 }
 
 .paytm-quick-tile:hover {
   background: #f0f9ff;
-  border-color: #bae6fd;
+  border-color: #006d9e;
 }
 
 .paytm-quick-tile.active {
   background: #e0f7fe;
-  border-color: #00baf2;
+  border-color: #006d9e;
 }
 
 .paytm-quick-icon {
@@ -335,7 +368,7 @@
 }
 
 .paytm-quick-tile.active .paytm-quick-icon {
-  background: #00baf2;
+  background: #006d9e;
   color: #ffffff;
 }
 
@@ -392,8 +425,10 @@
 }
 
 .paytm-card-title {
+  margin: 0;
   font-size: 15px;
   font-weight: 700;
+  line-height: 1.35;
   color: #002970;
   display: flex;
   align-items: center;
@@ -426,16 +461,17 @@
   background: #f8fafc;
   cursor: pointer;
   transition: border-color 0.14s ease, background 0.14s ease;
+  min-height: 88px;
 }
 
 .paytm-contact-chip:hover {
   background: #f0f9ff;
-  border-color: #00baf2;
+  border-color: #006d9e;
 }
 
 .paytm-contact-chip.selected {
   background: #e0f7fe;
-  border-color: #00baf2;
+  border-color: #006d9e;
 }
 
 .paytm-contact-chip.danger {
@@ -492,7 +528,7 @@
 
 .paytm-amount-box:focus-within {
   background: #ffffff;
-  border-color: #00baf2;
+  border-color: #006d9e;
 }
 
 .paytm-amount-row {
@@ -516,6 +552,7 @@
   font-weight: 800;
   color: #172033;
   min-width: 0;
+  min-height: 48px;
 }
 
 .paytm-amount-presets {
@@ -533,10 +570,11 @@
   background: #ffffff;
   color: #002970;
   cursor: pointer;
+  min-height: 44px;
 }
 
 .paytm-preset-pill:hover {
-  border-color: #00baf2;
+  border-color: #006d9e;
   background: #e0f7fe;
 }
 
@@ -550,6 +588,10 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.paytm-fieldset-label {
+  margin-bottom: 6px;
 }
 
 .paytm-label {
@@ -569,12 +611,13 @@
   color: #172033;
   outline: none;
   transition: border-color 0.14s ease;
+  min-height: 44px;
 }
 
 .paytm-input:focus,
 .paytm-select:focus {
-  border-color: #00baf2;
-  box-shadow: 0 0 0 3px rgba(0, 186, 242, 0.14);
+  border-color: #006d9e;
+  box-shadow: 0 0 0 3px rgba(0, 109, 158, 0.18);
 }
 
 .paytm-policy-hint {
@@ -615,18 +658,19 @@
   padding: 11px 16px;
   font-size: 14px;
   font-weight: 700;
-  background: #00baf2;
+  background: #006d9e;
   color: #ffffff;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+  min-height: 44px;
   transition: background 0.14s ease, transform 0.08s ease;
 }
 
 .paytm-btn-primary:hover:not(:disabled) {
-  background: #009fd0;
+  background: #00577d;
 }
 
 .paytm-btn-primary:disabled {
@@ -646,6 +690,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-height: 44px;
 }
 
 .paytm-btn-navy:hover:not(:disabled) {
@@ -664,11 +709,12 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-height: 44px;
 }
 
 .paytm-btn-outline:hover:not(:disabled) {
   background: #f0f9ff;
-  border-color: #00baf2;
+  border-color: #006d9e;
 }
 
 .paytm-btn-approve {
@@ -683,6 +729,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-height: 44px;
 }
 
 .paytm-btn-approve:hover:not(:disabled) {
@@ -701,6 +748,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-height: 44px;
 }
 
 .paytm-btn-reject:hover:not(:disabled) {
@@ -719,6 +767,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-height: 44px;
 }
 
 /* Status Badges */
@@ -848,7 +897,7 @@
 
 .paytm-txn-row:hover {
   background: #f8fafc;
-  border-color: #00baf2;
+  border-color: #006d9e;
 }
 
 .paytm-txn-left {
@@ -924,6 +973,7 @@
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  min-height: 44px;
 }
 
 .paytm-filter-pill.active {
@@ -990,6 +1040,11 @@
   flex-direction: column;
 }
 
+.paytm-modal:focus {
+  outline: 3px solid #006d9e;
+  outline-offset: 3px;
+}
+
 .paytm-modal-head {
   background: #002970;
   color: #ffffff;
@@ -999,6 +1054,10 @@
   justify-content: space-between;
 }
 
+.paytm-modal-head h2 {
+  margin: 0;
+}
+
 .paytm-modal-body {
   padding: 16px;
   display: flex;
@@ -1006,4 +1065,15 @@
   gap: 12px;
   max-height: 75vh;
   overflow-y: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paytm-app-root *,
+  .paytm-app-root *::before,
+  .paytm-app-root *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

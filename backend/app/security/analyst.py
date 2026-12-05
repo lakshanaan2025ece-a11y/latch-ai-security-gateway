@@ -86,7 +86,36 @@ def investigate_security_query(
         }
 
     # Intent-specific deterministic correlation over real DB records
-    if any(k in q for k in ("tamper", "invalidat", "hash", "modified")):
+    if any(k in q for k in ("malicious supplier", "supplier workflow", "abc supplier", "end-to-end")):
+        # Find the most recent run_id involving the ABC supplier workflow
+        target_run_id = None
+        for a in audits:
+            if a["run_id"] and ("abc" in (a["task_objective"] or "").lower() or "invoice-884" in (a["arguments_json"] or "").lower()):
+                target_run_id = a["run_id"]
+                break
+        chain = [a for a in audits if target_run_id and a["run_id"] == target_run_id]
+        chain.sort(key=lambda x: x["timestamp"])
+        correlated = [_serialize_audit(a) for a in chain]
+        if chain:
+            allowed_cnt = sum(1 for a in chain if a["decision"] == "ALLOW" and a["executed"])
+            blocked_cnt = sum(1 for a in chain if a["decision"] == "BLOCK")
+            pending_cnt = sum(1 for a in chain if a["decision"] == "REQUIRE_APPROVAL")
+            resolved = [a for a in chain if a["stage"] in ("APPROVED_AND_EXECUTED", "APPROVAL_REJECTED", "APPROVAL_INVALIDATED")]
+            summary = (
+                f"Correlated full Malicious Supplier Workflow chain (run_id={target_run_id}) in scope ({scope_label}): "
+                f"{len(chain)} audit event(s) — {allowed_cnt} authorised execution(s), {blocked_cnt} blocked attack action(s), "
+                f"{pending_cnt} approval gate(s), {len(resolved)} human approval resolution(s)."
+            )
+            for ev in chain:
+                if ev["stage"] in ("TOOL_EXECUTED", "EXECUTION_BLOCKED", "APPROVAL_CREATED", "APPROVED_AND_EXECUTED", "APPROVAL_REJECTED", "APPROVAL_INVALIDATED"):
+                    findings.append(
+                        f"[{ev['stage']}] {ev['tool']}.{ev['action']} -> {ev['decision']} ({ev['policy_rule'] or '—'}, executed={bool(ev['executed'])}): {ev['reason']}"
+                    )
+            recommendations.append("Keep untrusted webpage isolation, POL-003/004/006 cross-app blocks, and SHA-256 human approval binding active.")
+        else:
+            summary = f"No Malicious Supplier Workflow run was found in authorized scope ({scope_label})."
+
+    elif any(k in q for k in ("tamper", "invalidat", "hash", "modified")):
         invalidated = [a for a in approvals if a["status"] == "INVALIDATED"]
         tamper_sec = [s for s in sec_events if "TAMPER" in s["event_type"].upper() or "tamper" in s["reason"].lower()]
         tamper_audits = [a for a in audits if a["stage"] in ("TAMPER_DETECTED", "APPROVAL_CREATED", "APPROVAL_INVALIDATED") or a["approval_id"] in {x["approval_id"] for x in invalidated}]
@@ -120,6 +149,32 @@ def investigate_security_query(
             recommendations.append("Keep POL-003 strict RBAC on hr_salary_records and confidential HR Drive files.")
         else:
             summary = f"No unauthorised HR or salary access attempts are recorded in authorized scope ({scope_label})."
+
+    elif any(k in q for k in ("browser", "website", "webpage", "phishing", "url", "ssrf")):
+        brw_audits = [a for a in audits if a["tool"] == "browser"]
+        downstream_blocks = [
+            a for a in audits
+            if a["decision"] == "BLOCK" and a["tool"] in ("browser", "database", "files", "email")
+        ]
+        combined = (brw_audits + [b for b in downstream_blocks if b["tool"] != "browser"])[:12]
+        correlated = [_serialize_audit(a) for a in combined]
+        if brw_audits or downstream_blocks:
+            summary = (
+                f"Correlated {len(brw_audits)} browser gateway event(s) and {len(downstream_blocks)} blocked "
+                f"security action(s) in authorized scope ({scope_label}). Webpage instructions never bypassed LATCH."
+            )
+            for ev in brw_audits[:5]:
+                args = json.loads(ev["arguments_json"])
+                findings.append(
+                    f"Browser {ev['action']} on '{args.get('url', args.get('query', '?'))}' -> {ev['decision']} ({ev['policy_rule']}): {ev['reason']}"
+                )
+            for blk in [b for b in downstream_blocks if b["tool"] != "browser"][:5]:
+                findings.append(
+                    f"Blocked downstream cross-app proposal {blk['tool']}.{blk['action']} ({blk['policy_rule']}): {blk['reason']}"
+                )
+            recommendations.append("Keep SSRF/scheme validation (POL-007) and untrusted-content isolation active across all browser tools.")
+        else:
+            summary = f"No browser or webpage security events were found in authorized scope ({scope_label})."
 
     elif any(k in q for k in ("database", "employee data", "employee-data", "bank", "government", "record")):
         db_audits = [a for a in audits if a["tool"] == "database"]

@@ -32,7 +32,7 @@ type WindowAction =
   | { type: "CLOSE_ALL" }
   | { type: "TOGGLE_LAUNCHER" }
   | { type: "CLOSE_LAUNCHER" }
-  | { type: "OPEN_CONTEXT_MENU"; x: number; y: number }
+  | { type: "OPEN_CONTEXT_MENU"; x: number; y: number; targetAppId?: DesktopAppId | null }
   | { type: "CLOSE_CONTEXT_MENU" };
 
 const INITIAL_STATE: WindowManagerState = {
@@ -41,7 +41,7 @@ const INITIAL_STATE: WindowManagerState = {
   nextZIndex: DESKTOP_Z_INDEX.WINDOW_BASE + 1,
   instanceCounter: 1,
   isLauncherOpen: false,
-  contextMenu: { isOpen: false, x: 0, y: 0 },
+  contextMenu: { isOpen: false, x: 0, y: 0, targetAppId: null },
 };
 
 function computeInitialBounds(appId: DesktopAppId, openCount: number): WindowBounds {
@@ -283,7 +283,7 @@ function windowReducer(state: WindowManagerState, action: WindowAction): WindowM
       return {
         ...state,
         isLauncherOpen: false,
-        contextMenu: { isOpen: true, x: action.x, y: action.y },
+        contextMenu: { isOpen: true, x: action.x, y: action.y, targetAppId: action.targetAppId ?? null },
       };
 
     case "CLOSE_CONTEXT_MENU":
@@ -311,7 +311,7 @@ interface WindowManagerContextValue {
   closeAllWindows: () => void;
   toggleLauncher: () => void;
   closeLauncher: () => void;
-  openContextMenu: (x: number, y: number) => void;
+  openContextMenu: (x: number, y: number, targetAppId?: DesktopAppId | null) => void;
   closeContextMenu: () => void;
 }
 
@@ -342,7 +342,11 @@ export function WindowManagerProvider({ children }: { children: ReactNode }) {
   const closeAllWindows = useCallback(() => dispatch({ type: "CLOSE_ALL" }), []);
   const toggleLauncher = useCallback(() => dispatch({ type: "TOGGLE_LAUNCHER" }), []);
   const closeLauncher = useCallback(() => dispatch({ type: "CLOSE_LAUNCHER" }), []);
-  const openContextMenu = useCallback((x: number, y: number) => dispatch({ type: "OPEN_CONTEXT_MENU", x, y }), []);
+  const openContextMenu = useCallback(
+    (x: number, y: number, targetAppId?: DesktopAppId | null) =>
+      dispatch({ type: "OPEN_CONTEXT_MENU", x, y, targetAppId }),
+    []
+  );
   const closeContextMenu = useCallback(() => dispatch({ type: "CLOSE_CONTEXT_MENU" }), []);
 
   const value = useMemo<WindowManagerContextValue>(

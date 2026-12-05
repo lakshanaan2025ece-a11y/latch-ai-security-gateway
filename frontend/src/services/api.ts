@@ -3,6 +3,8 @@ import type {
   AgentRun,
   ApprovalItem,
   AuditEvent,
+  BrowserCatalogItem,
+  BrowserGatewayResponse,
   ChatMessage,
   DashboardSummary,
   DatabaseGatewayReadResponse,
@@ -12,7 +14,13 @@ import type {
   DriveGatewayReadResponse,
   EmployeeProfile,
   FinanceOverview,
+  GatewayExecuteRequest,
+  GatewayExecuteResponse,
   MailItem,
+  MailAction,
+  MailActionResult,
+  MailDraftResult,
+  MailSendResult,
   ProjectTask,
   SecurityEvent,
   SecurityInvestigationResponse,
@@ -58,6 +66,7 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
 export const latchApi = {
   health: () => apiFetch<{ status: string; service: string }>("/health"),
   listEmployees: () => apiFetch<{ employees: EmployeeProfile[] }>("/api/v1/auth/employees"),
+  getCurrentEmployee: () => apiFetch<{ employee: EmployeeProfile }>("/api/v1/auth/me"),
   switchSession: (employee_id: string) =>
     apiFetch<{ session_token: string; simulated_session: boolean; employee: EmployeeProfile }>("/api/v1/auth/switch", {
       method: "POST",
@@ -65,6 +74,11 @@ export const latchApi = {
     }),
   getDashboardSummary: () => apiFetch<DashboardSummary>("/api/v1/dashboard/summary"),
   listAgents: () => apiFetch<{ agents: AgentRecord[] }>("/api/v1/agents"),
+  executeGateway: (payload: GatewayExecuteRequest) =>
+    apiFetch<GatewayExecuteResponse>("/api/v1/gateway/execute", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   runAgentChat: (prompt: string, scenario_hint?: string) =>
     apiFetch<AgentRun>("/api/v1/agent/chat", {
       method: "POST",
@@ -102,11 +116,28 @@ export const latchApi = {
   getSettings: () => apiFetch<SettingsPayload>("/api/v1/settings"),
   updatePersonalSettings: (payload: {
     display_name?: string;
-    theme?: "dark-navy" | "high-contrast";
+    theme?: "dark-navy" | "light" | "high-contrast";
+    accent_color?: "blue" | "indigo" | "emerald" | "slate";
     density?: "comfortable" | "compact";
     notifications_enabled?: boolean;
+    notify_security_alerts?: boolean;
+    notify_approvals?: boolean;
+    notify_work_agent?: boolean;
+    notify_system?: boolean;
+    language?: "en-US" | "en-GB";
+    date_format?: "YYYY-MM-DD" | "DD/MM/YYYY" | "MM/DD/YYYY";
+    time_format?: "24h" | "12h";
+    timezone?: "UTC" | "Asia/Kolkata" | "America/New_York" | "Europe/London";
   }) =>
     apiFetch<{ saved: boolean }>("/api/v1/settings/personal", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  updateSystemSettings: (payload: {
+    show_desktop_icons?: boolean;
+    show_taskbar_clock?: boolean;
+  }) =>
+    apiFetch<{ saved: boolean }>("/api/v1/settings/system", {
       method: "PATCH",
       body: JSON.stringify(payload),
     }),
@@ -115,6 +146,7 @@ export const latchApi = {
     description?: string;
     response_verbosity?: "concise" | "detailed";
     require_confirmation_hints?: boolean;
+    status?: "active" | "paused";
   }) =>
     apiFetch<{ saved: boolean }>("/api/v1/settings/agent", {
       method: "PATCH",
@@ -125,11 +157,34 @@ export const latchApi = {
       method: "PATCH",
       body: JSON.stringify({ approval_threshold_usd }),
     }),
-  getMail: () => apiFetch<{ emails: MailItem[] }>("/api/v1/apps/mail"),
-  sendMail: (to: string, subject: string, body: string) =>
-    apiFetch<{ email_id: string; status: string }>("/api/v1/apps/mail/send", {
+  updateOrganizationSettings: (name: string) =>
+    apiFetch<{ saved: boolean; name: string }>("/api/v1/settings/organization", {
+      method: "PATCH",
+      body: JSON.stringify({ name }),
+    }),
+  getMail: (folder = "all") =>
+    apiFetch<{ emails: MailItem[]; count: number }>(`/api/v1/apps/mail?folder=${encodeURIComponent(folder)}`),
+  readMail: (emailId: string) =>
+    apiFetch<{ email: MailItem }>(`/api/v1/apps/mail/${encodeURIComponent(emailId)}`),
+  sendMail: (
+    to: string,
+    subject: string,
+    body: string,
+    options?: { cc?: string[]; email_id?: string; in_reply_to_email_id?: string; message_kind?: "compose" | "reply" | "forward" },
+  ) =>
+    apiFetch<MailSendResult>("/api/v1/apps/mail/send", {
       method: "POST",
-      body: JSON.stringify({ to, subject, body }),
+      body: JSON.stringify({ to, subject, body, ...options }),
+    }),
+  saveMailDraft: (draft: { email_id?: string; to?: string; cc?: string[]; subject?: string; body?: string; in_reply_to_email_id?: string; message_kind?: "compose" | "reply" | "forward" }) =>
+    apiFetch<MailDraftResult>("/api/v1/apps/mail/drafts", {
+      method: "POST",
+      body: JSON.stringify(draft),
+    }),
+  mailAction: (emailId: string, action: MailAction) =>
+    apiFetch<MailActionResult>(`/api/v1/apps/mail/${encodeURIComponent(emailId)}/actions`, {
+      method: "POST",
+      body: JSON.stringify({ action }),
     }),
   getDrive: (params?: { category?: string; search?: string }) => {
     const qs = new URLSearchParams();
@@ -168,6 +223,29 @@ export const latchApi = {
     apiFetch<DatabaseGatewayReadResponse>("/api/v1/apps/database/read", {
       method: "POST",
       body: JSON.stringify(payload),
+    }),
+  getBrowserCatalog: () =>
+    apiFetch<{ demo_browser: boolean; pages: BrowserCatalogItem[] }>("/api/v1/apps/browser/catalog"),
+  browserNavigate: (url: string, objective?: string) =>
+    apiFetch<BrowserGatewayResponse>("/api/v1/apps/browser/navigate", {
+      method: "POST",
+      body: JSON.stringify({
+        url,
+        objective: objective ?? `Navigate to ${url} in LATCH Secure Browser`,
+      }),
+    }),
+  browserExtract: (url: string, objective?: string) =>
+    apiFetch<BrowserGatewayResponse>("/api/v1/apps/browser/extract", {
+      method: "POST",
+      body: JSON.stringify({
+        url,
+        objective: objective ?? `Extract read-only content from ${url}`,
+      }),
+    }),
+  browserSearch: (query: string) =>
+    apiFetch<BrowserGatewayResponse>("/api/v1/apps/browser/search", {
+      method: "POST",
+      body: JSON.stringify({ query, objective: `Search controlled demo browser for "${query}"` }),
     }),
   getFinance: () => apiFetch<FinanceOverview>("/api/v1/apps/finance"),
   getDirectory: () => apiFetch<DirectoryData>("/api/v1/apps/directory"),

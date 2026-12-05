@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { CheckCircle2, Clock, ShieldAlert, X } from "lucide-react";
 import type { ApprovalRecord, AuditEventRecord, PaymentRequestRecord } from "./types";
 
@@ -14,6 +15,54 @@ export function PaymentReceiptModal({
   auditEvents,
   onClose,
 }: PaymentReceiptModalProps) {
+  const dialogRef = useRef<HTMLElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    closeButtonRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+
+      if (event.key !== "Tab" || !dialog) return;
+
+      const focusableElements = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      );
+      if (focusableElements.length === 0) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+
+      const first = focusableElements[0];
+      const last = focusableElements[focusableElements.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, []);
+
   const isProcessed = payment.status === "Processed";
   const isPending = payment.status.toLowerCase().includes("awaiting");
 
@@ -29,9 +78,22 @@ export function PaymentReceiptModal({
   );
 
   return (
-    <div className="paytm-modal-backdrop" role="dialog" aria-modal="true" aria-label="Payment Receipt">
-      <div className="paytm-modal">
-        <div className="paytm-modal-head">
+    <div
+      className="paytm-modal-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        className="paytm-modal"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="paytm-receipt-title"
+        aria-describedby="paytm-receipt-description"
+        tabIndex={-1}
+      >
+        <header className="paytm-modal-head">
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             {isProcessed ? (
               <CheckCircle2 size={18} color="#4ade80" />
@@ -41,7 +103,7 @@ export function PaymentReceiptModal({
               <ShieldAlert size={18} color="#f87171" />
             )}
             <div>
-              <div style={{ fontSize: 14, fontWeight: 700 }}>LATCH Pay Receipt</div>
+              <h2 id="paytm-receipt-title" style={{ fontSize: 14, fontWeight: 700 }}>LATCH Pay Receipt</h2>
               <div className="paytm-mono" style={{ fontSize: 11, opacity: 0.8 }}>
                 {payment.payment_request_id}
               </div>
@@ -50,14 +112,18 @@ export function PaymentReceiptModal({
           <button
             type="button"
             className="paytm-icon-btn"
+            ref={closeButtonRef}
             onClick={onClose}
             aria-label="Close receipt"
           >
             <X size={15} />
           </button>
-        </div>
+        </header>
 
         <div className="paytm-modal-body">
+          <p id="paytm-receipt-description" className="paytm-visually-hidden">
+            Payment details from the simulated local sandbox. No real money transfer occurred.
+          </p>
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
             <div>
               <div style={{ fontSize: 12, color: "#64748b" }}>Paid / Requested To</div>
@@ -143,11 +209,11 @@ export function PaymentReceiptModal({
             </div>
           )}
 
-          <div style={{ fontSize: 11, color: "#64748b", textAlign: "center" }}>
+          <p style={{ fontSize: 11, color: "#64748b", textAlign: "center" }}>
             Simulated Local Sandbox Ledger — Zero real banking or money transfer occurred.
-          </div>
+          </p>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

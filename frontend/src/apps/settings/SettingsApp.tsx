@@ -1,64 +1,41 @@
 import { useCallback, useEffect, useState } from "react";
-import { Bot, Building2, Lock, Plug, Save, Shield, User } from "lucide-react";
 import { useSession } from "../../shared/context/SessionContext";
 import type { SettingsPayload } from "../../types/latch";
+import { SettingsSidebar } from "./components/SettingsSidebar";
+import { AboutSettings } from "./sections/AboutSettings";
+import { AgentSettings } from "./sections/AgentSettings";
+import { OrganisationSettings } from "./sections/OrganisationSettings";
+import { PersonalSettings } from "./sections/PersonalSettings";
+import { SecuritySettings } from "./sections/SecuritySettings";
+import { SystemSettings } from "./sections/SystemSettings";
 import { settingsApi } from "./services/settingsApi";
+import type { SettingsSectionId } from "./types/settings";
 import "./styles/settings.css";
 
-type SettingsSection = "personal" | "agent" | "security" | "organization" | "integrations";
-
-const NAV_ITEMS: Array<{ id: SettingsSection; label: string; icon: typeof User }> = [
-  { id: "personal", label: "Personal", icon: User },
-  { id: "agent", label: "Agent", icon: Bot },
-  { id: "security", label: "Security", icon: Shield },
-  { id: "organization", label: "Organization", icon: Building2 },
-  { id: "integrations", label: "Integrations", icon: Plug },
-];
-
-function integrationBadge(status: SettingsPayload["integrations"][number]["status"]): { label: string; cls: string } {
-  if (status === "connected") return { label: "Connected", cls: "badge-allow" };
-  if (status === "demo_integration") return { label: "Demo Integration", cls: "badge-info" };
-  if (status === "not_connected") return { label: "Not Connected", cls: "badge-require_approval" };
-  return { label: "Unavailable", cls: "badge-neutral" };
-}
+const SECTION_TITLES: Record<SettingsSectionId, { title: string; subtitle: string }> = {
+  personal: { title: "Personal", subtitle: "Account, profile, appearance, notifications, and region" },
+  system: { title: "System", subtitle: "Desktop, dock, windows, keyboard shortcuts, and demo storage" },
+  agent: { title: "AI & Agents", subtitle: "Work Agent preferences, model provider status, and tool scope" },
+  security: { title: "Security & Privacy", subtitle: "Deterministic policies, approval thresholds, sessions, and audit" },
+  organization: { title: "Organisation", subtitle: "Organisation profile, members, roles, applications, and integrations" },
+  about: { title: "About LATCH", subtitle: "System version, gateway health, and API documentation" },
+};
 
 export function SettingsApp({ windowId }: { windowId?: string }) {
-  const { currentEmployee, dataVersion, notifyDataChanged, applyUiPreferences } = useSession();
-  const [section, setSection] = useState<SettingsSection>("personal");
+  const { currentEmployee, backendHealthy, dataVersion, notifyDataChanged, applyUiPreferences, resetDemo } =
+    useSession();
+  const [section, setSection] = useState<SettingsSectionId>("personal");
+  const [searchQuery, setSearchQuery] = useState("");
   const [data, setData] = useState<SettingsPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: "info" | "error"; text: string } | null>(null);
-
-  // Personal form state
-  const [displayName, setDisplayName] = useState("");
-  const [theme, setTheme] = useState<"dark-navy" | "high-contrast">("dark-navy");
-  const [density, setDensity] = useState<"comfortable" | "compact">("comfortable");
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-
-  // Agent form state
-  const [agentName, setAgentName] = useState("");
-  const [agentDesc, setAgentDesc] = useState("");
-  const [verbosity, setVerbosity] = useState<"concise" | "detailed">("concise");
-  const [confirmHints, setConfirmHints] = useState(true);
-
-  // Security form state
-  const [thresholdUsd, setThresholdUsd] = useState("500");
 
   const loadSettings = useCallback(async () => {
     setLoading(true);
     try {
       const res = await settingsApi.getSettings();
       setData(res);
-      setDisplayName(res.personal.display_name);
-      setTheme(res.personal.theme);
-      setDensity(res.personal.density);
-      setNotificationsEnabled(res.personal.notifications_enabled);
-      setAgentName(res.agent.name);
-      setAgentDesc(res.agent.description);
-      setVerbosity(res.agent.response_verbosity);
-      setConfirmHints(res.agent.require_confirmation_hints);
-      setThresholdUsd(String(res.security.approval_threshold_usd));
       setFeedback(null);
     } catch (err) {
       setFeedback({ kind: "error", text: err instanceof Error ? err.message : "Failed to load settings" });
@@ -73,97 +50,118 @@ export function SettingsApp({ windowId }: { windowId?: string }) {
     }
   }, [currentEmployee, dataVersion, loadSettings]);
 
-  async function savePersonal(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleSavePersonal(patch: Parameters<typeof settingsApi.updatePersonal>[0]) {
     setSaving(true);
     setFeedback(null);
     try {
-      await settingsApi.updatePersonal({
-        display_name: displayName.trim(),
-        theme,
-        density,
-        notifications_enabled: notificationsEnabled,
+      await settingsApi.updatePersonal(patch);
+      applyUiPreferences({
+        theme: patch.theme,
+        accent_color: patch.accent_color,
+        density: patch.density,
       });
-      applyUiPreferences({ theme, density });
-      setFeedback({ kind: "info", text: "Personal preferences saved to backend database." });
+      await loadSettings();
+      setFeedback({ kind: "info", text: "Personal settings saved." });
       notifyDataChanged();
     } catch (err) {
-      setFeedback({ kind: "error", text: err instanceof Error ? err.message : "Failed to save personal settings" });
+      setFeedback({ kind: "error", text: err instanceof Error ? err.message : "Could not save personal settings" });
     } finally {
       setSaving(false);
     }
   }
 
-  async function saveAgent(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleSaveSystem(patch: Parameters<typeof settingsApi.updateSystem>[0]) {
     setSaving(true);
     setFeedback(null);
     try {
-      await settingsApi.updateAgent({
-        name: agentName.trim(),
-        description: agentDesc.trim(),
-        response_verbosity: verbosity,
-        require_confirmation_hints: confirmHints,
+      await settingsApi.updateSystem(patch);
+      applyUiPreferences({
+        show_desktop_icons: patch.show_desktop_icons,
+        show_taskbar_clock: patch.show_taskbar_clock,
       });
-      setFeedback({ kind: "info", text: "Work Agent settings saved to backend database." });
-      notifyDataChanged();
+      await loadSettings();
+      setFeedback({ kind: "info", text: "System preferences saved." });
     } catch (err) {
-      setFeedback({ kind: "error", text: err instanceof Error ? err.message : "Failed to save agent settings" });
+      setFeedback({ kind: "error", text: err instanceof Error ? err.message : "Could not save system preferences" });
     } finally {
       setSaving(false);
     }
   }
 
-  async function saveSecurity(e: React.FormEvent) {
-    e.preventDefault();
-    const numeric = Number(thresholdUsd);
-    if (!Number.isFinite(numeric) || numeric < 50 || numeric > 50000) {
+  async function handleSaveAgent(patch: Parameters<typeof settingsApi.updateAgent>[0]) {
+    setSaving(true);
+    setFeedback(null);
+    try {
+      await settingsApi.updateAgent(patch);
+      await loadSettings();
+      setFeedback({ kind: "info", text: "Work Agent settings saved." });
+      notifyDataChanged();
+    } catch (err) {
+      setFeedback({ kind: "error", text: err instanceof Error ? err.message : "Could not save agent settings" });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleSaveThreshold(usd: number) {
+    if (usd < 50 || usd > 50000) {
       setFeedback({ kind: "error", text: "Approval threshold must be between $50 and $50,000 USD." });
       return;
     }
     setSaving(true);
     setFeedback(null);
     try {
-      const res = await settingsApi.updateSecurityThreshold(numeric);
+      const res = await settingsApi.updateSecurityThreshold(usd);
+      await loadSettings();
       setFeedback({
         kind: "info",
-        text: `Organisation approval threshold updated to $${res.approval_threshold_usd.toLocaleString()} USD and recorded in audit log.`,
+        text: `Payment approval threshold updated to $${res.approval_threshold_usd.toLocaleString()} USD (audit logged).`,
       });
       notifyDataChanged();
     } catch (err) {
-      setFeedback({ kind: "error", text: err instanceof Error ? err.message : "Security update denied by server" });
+      setFeedback({ kind: "error", text: err instanceof Error ? err.message : "Security update denied by backend" });
     } finally {
       setSaving(false);
     }
   }
 
-  return (
-    <div className="st-shell" data-window-id={windowId}>
-      <nav className="st-nav" role="tablist" aria-label="Settings sections" aria-orientation="vertical">
-        <div className="st-nav-title">Settings</div>
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const active = section === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              className={`st-nav-btn ${active ? "active" : ""}`}
-              onClick={() => {
-                setSection(item.id);
-                setFeedback(null);
-              }}
-            >
-              <Icon size={15} aria-hidden="true" />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-      </nav>
+  async function handleSaveOrgName(name: string) {
+    setSaving(true);
+    setFeedback(null);
+    try {
+      const res = await settingsApi.updateOrganizationName(name);
+      await loadSettings();
+      setFeedback({ kind: "info", text: `Organisation name updated to "${res.name}" (audit logged).` });
+      notifyDataChanged();
+    } catch (err) {
+      setFeedback({ kind: "error", text: err instanceof Error ? err.message : "Organisation update denied by backend" });
+    } finally {
+      setSaving(false);
+    }
+  }
 
-      <section className="st-content" aria-label="Settings panel">
+  const header = SECTION_TITLES[section];
+
+  return (
+    <div className="os-set-shell" data-window-id={windowId}>
+      <SettingsSidebar
+        activeSection={section}
+        searchQuery={searchQuery}
+        userName={data?.personal.display_name ?? currentEmployee?.name ?? "User"}
+        userRole={data?.personal.role ?? currentEmployee?.role ?? "..."}
+        onSearchChange={setSearchQuery}
+        onSelectSection={(next) => {
+          setSection(next);
+          setFeedback(null);
+        }}
+      />
+
+      <div className="os-set-main">
+        <header className="os-set-header">
+          <h1 className="os-set-title">{header.title}</h1>
+          <p className="os-set-subtitle">{header.subtitle}</p>
+        </header>
+
         {feedback && (
           <div
             className={`alert ${feedback.kind === "error" ? "alert-error" : "alert-info"}`}
@@ -175,325 +173,83 @@ export function SettingsApp({ windowId }: { windowId?: string }) {
         )}
 
         {loading && !data ? (
-          <div className="card">Loading persisted settings...</div>
+          <div className="os-set-loading" role="status" aria-live="polite">
+            Loading persisted settings...
+          </div>
         ) : !data ? (
-          <div className="card">Unable to load settings from backend.</div>
+          <div className="alert alert-error" role="alert">
+            Unable to load settings from backend.
+          </div>
         ) : (
-          <>
-            {/* PERSONAL */}
+          <div className="os-set-body">
             {section === "personal" && (
-              <form className="card stack" onSubmit={(e) => void savePersonal(e)}>
-                <h1 className="st-heading">Personal Settings</h1>
-                <div className="st-meta-grid">
-                  <div>
-                    <span className="st-meta-label">Employee ID</span>
-                    <div className="mono">{data.personal.employee_id}</div>
-                  </div>
-                  <div>
-                    <span className="st-meta-label">Email</span>
-                    <div className="mono">{data.personal.email}</div>
-                  </div>
-                  <div>
-                    <span className="st-meta-label">Department / Role</span>
-                    <div className="mono">
-                      {data.personal.department} · {data.personal.role}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="st-field">
-                  <label htmlFor="st-display-name">Display Name</label>
-                  <input
-                    id="st-display-name"
-                    className="input"
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                  />
-                </div>
-
-                <div className="st-field-row">
-                  <div className="st-field">
-                    <label htmlFor="st-theme">Interface Theme</label>
-                    <select
-                      id="st-theme"
-                      className="select"
-                      value={theme}
-                      onChange={(e) => setTheme(e.target.value as "dark-navy" | "high-contrast")}
-                    >
-                      <option value="dark-navy">Dark Navy (Default)</option>
-                      <option value="high-contrast">High Contrast Dark</option>
-                    </select>
-                  </div>
-
-                  <div className="st-field">
-                    <label htmlFor="st-density">Layout Density</label>
-                    <select
-                      id="st-density"
-                      className="select"
-                      value={density}
-                      onChange={(e) => setDensity(e.target.value as "comfortable" | "compact")}
-                    >
-                      <option value="comfortable">Comfortable</option>
-                      <option value="compact">Compact</option>
-                    </select>
-                  </div>
-                </div>
-
-                <label className="st-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={notificationsEnabled}
-                    onChange={(e) => setNotificationsEnabled(e.target.checked)}
-                  />
-                  <span>Show desktop notifications for pending approvals and blocked actions</span>
-                </label>
-
-                <div>
-                  <button type="submit" className="btn btn-primary" disabled={saving}>
-                    <Save size={14} aria-hidden="true" />
-                    <span>{saving ? "Saving..." : "Save Personal Settings"}</span>
-                  </button>
-                </div>
-              </form>
+              <PersonalSettings
+                key={`${data.personal.employee_id}-${data.personal.display_name}`}
+                personal={data.personal}
+                saving={saving}
+                onSave={handleSavePersonal}
+              />
             )}
-
-            {/* AGENT */}
+            {section === "system" && data.system && (
+              <SystemSettings
+                system={data.system}
+                saving={saving}
+                onSaveSystem={handleSaveSystem}
+                onConfirmResetDemo={async () => {
+                  setSaving(true);
+                  try {
+                    await resetDemo();
+                    await loadSettings();
+                    setFeedback({ kind: "info", text: "Demo environment reset to seeded state." });
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+              />
+            )}
             {section === "agent" && (
-              <form className="card stack" onSubmit={(e) => void saveAgent(e)}>
-                <h1 className="st-heading">Work Agent Settings</h1>
-                <div className="st-meta-grid">
-                  <div>
-                    <span className="st-meta-label">Bound Agent ID</span>
-                    <div className="mono">{data.agent.agent_id}</div>
-                  </div>
-                  <div>
-                    <span className="st-meta-label">Active Model Provider</span>
-                    <div className="mono">{data.agent.active_provider}</div>
-                  </div>
-                  <div>
-                    <span className="st-meta-label">External LLM Status</span>
-                    <span className="badge badge-require_approval">{data.agent.external_llm_label}</span>
-                  </div>
-                </div>
-
-                <div className="st-field">
-                  <label htmlFor="st-agent-name">Agent Name</label>
-                  <input
-                    id="st-agent-name"
-                    className="input"
-                    value={agentName}
-                    onChange={(e) => setAgentName(e.target.value)}
-                  />
-                </div>
-
-                <div className="st-field">
-                  <label htmlFor="st-agent-desc">Agent Description</label>
-                  <textarea
-                    id="st-agent-desc"
-                    className="textarea"
-                    rows={2}
-                    value={agentDesc}
-                    onChange={(e) => setAgentDesc(e.target.value)}
-                  />
-                </div>
-
-                <div className="st-field">
-                  <label htmlFor="st-verbosity">Response Detail Preference</label>
-                  <select
-                    id="st-verbosity"
-                    className="select"
-                    value={verbosity}
-                    onChange={(e) => setVerbosity(e.target.value as "concise" | "detailed")}
-                  >
-                    <option value="concise">Concise summaries</option>
-                    <option value="detailed">Detailed step explanations</option>
-                  </select>
-                </div>
-
-                <label className="st-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={confirmHints}
-                    onChange={(e) => setConfirmHints(e.target.checked)}
-                  />
-                  <span>Display gateway approval hints before high-impact payment proposals</span>
-                </label>
-
-                <div className="st-note">
-                  Allowed tools (server-enforced): <code className="mono">{data.agent.allowed_tools.join(", ") || "none"}</code>.
-                  External API keys are never stored or exposed in frontend state.
-                </div>
-
-                <div>
-                  <button type="submit" className="btn btn-primary" disabled={saving}>
-                    <Save size={14} aria-hidden="true" />
-                    <span>{saving ? "Saving..." : "Save Agent Settings"}</span>
-                  </button>
-                </div>
-              </form>
+              <AgentSettings
+                key={`${data.agent.agent_id}-${data.agent.name}`}
+                agent={data.agent}
+                saving={saving}
+                onSaveAgent={handleSaveAgent}
+              />
             )}
-
-            {/* SECURITY */}
             {section === "security" && (
-              <div className="stack">
-                <form className="card stack" onSubmit={(e) => void saveSecurity(e)}>
-                  <h1 className="st-heading">Security &amp; Gateway Configuration</h1>
-                  {!data.security.can_manage_security && (
-                    <div className="alert alert-warn" role="note">
-                      <Lock size={14} aria-hidden="true" style={{ marginRight: 6, verticalAlign: "text-bottom" }} />
-                      Read-only view for role <code className="mono">{data.personal.role}</code>. Only{" "}
-                      <strong>Security Admin</strong> or <strong>Organisation Admin</strong> can modify security
-                      thresholds (enforced server-side).
-                    </div>
-                  )}
-
-                  <div className="st-field">
-                    <label htmlFor="st-threshold">Payment Human Approval Threshold (USD)</label>
-                    <input
-                      id="st-threshold"
-                      type="number"
-                      min={50}
-                      max={50000}
-                      step={50}
-                      className="input"
-                      value={thresholdUsd}
-                      disabled={!data.security.can_manage_security || saving}
-                      onChange={(e) => setThresholdUsd(e.target.value)}
-                    />
-                    <span className="st-note">
-                      Payments strictly above this amount trigger <code className="mono">POL-011 (REQUIRE_APPROVAL)</code>{" "}
-                      with {data.security.parameter_binding_algorithm} parameter binding. Hard automated cap: $
-                      {data.security.max_automated_payment_usd.toLocaleString()}.
-                    </span>
-                  </div>
-
-                  {data.security.can_manage_security && (
-                    <div>
-                      <button type="submit" className="btn btn-primary" disabled={saving}>
-                        <Save size={14} aria-hidden="true" />
-                        <span>{saving ? "Updating..." : "Update Approval Threshold"}</span>
-                      </button>
-                    </div>
-                  )}
-                </form>
-
-                <div className="card stack">
-                  <div className="card-title">Active Deterministic Policy Rules ({data.security.policies.length})</div>
-                  <div className="table-wrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Rule</th>
-                          <th>Name</th>
-                          <th>Effect</th>
-                          <th>Enforcement</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.security.policies.map((p) => (
-                          <tr key={p.rule_id}>
-                            <td className="mono">{p.rule_id}</td>
-                            <td>{p.name}</td>
-                            <td>
-                              <span className={`badge badge-${p.effect.toLowerCase()}`}>{p.effect}</span>
-                            </td>
-                            <td style={{ color: "var(--text-secondary)", fontSize: 12 }}>{p.description}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
+              <SecuritySettings
+                key={String(data.security.approval_threshold_usd)}
+                security={data.security}
+                role={data.personal.role}
+                saving={saving}
+                onSaveThreshold={handleSaveThreshold}
+              />
             )}
-
-            {/* ORGANIZATION */}
             {section === "organization" && (
-              <div className="stack">
-                <div className="card stack">
-                  <h1 className="st-heading">Organization</h1>
-                  <div className="st-meta-grid">
-                    <div>
-                      <span className="st-meta-label">Organization Name</span>
-                      <div>{data.organization.name}</div>
-                    </div>
-                    <div>
-                      <span className="st-meta-label">Organization ID</span>
-                      <div className="mono">{data.organization.organisation_id}</div>
-                    </div>
-                    <div>
-                      <span className="st-meta-label">Primary Domain</span>
-                      <div className="mono">{data.organization.primary_domain}</div>
-                    </div>
-                  </div>
-                  <div className="st-note">
-                    Available desktop apps: {data.organization.available_apps.join(" · ")}
-                  </div>
-                </div>
-
-                <div className="card stack">
-                  <div className="card-title">Users &amp; Roles ({data.organization.employee_count})</div>
-                  <div className="table-wrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Employee</th>
-                          <th>Department</th>
-                          <th>Role</th>
-                          <th>Approver</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.organization.employees.map((emp) => (
-                          <tr key={emp.employee_id}>
-                            <td>
-                              <div style={{ fontWeight: 500 }}>{emp.name}</div>
-                              <div className="mono st-note">{emp.email}</div>
-                            </td>
-                            <td>{emp.department}</td>
-                            <td className="mono">{emp.role}</td>
-                            <td>
-                              {emp.is_reviewer ? (
-                                <span className="badge badge-allow">Authorised</span>
-                              ) : (
-                                <span className="badge badge-neutral">Standard</span>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
+              <OrganisationSettings
+                key={data.organization.name}
+                organization={data.organization}
+                integrations={data.integrations}
+                saving={saving}
+                onSaveOrgName={handleSaveOrgName}
+              />
             )}
-
-            {/* INTEGRATIONS */}
-            {section === "integrations" && (
-              <div className="card stack">
-                <h1 className="st-heading">Integrations &amp; Connection Status</h1>
-                <p className="st-note">
-                  Honest runtime status reported by the backend. No external service is marked connected unless live.
-                </p>
-                <div className="stack">
-                  {data.integrations.map((intg) => {
-                    const badge = integrationBadge(intg.status);
-                    return (
-                      <div key={intg.id} className="st-integration-row">
-                        <div>
-                          <div style={{ fontWeight: 600 }}>{intg.name}</div>
-                          <div className="st-note">{intg.detail}</div>
-                        </div>
-                        <span className={`badge ${badge.cls}`}>{badge.label}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+            {section === "about" && (
+              <AboutSettings
+                about={
+                  data.about ?? {
+                    product_name: "LATCH — AI Agent Security Gateway",
+                    version: "0.6.0-demo",
+                    backend_status: backendHealthy ? "ok" : "offline",
+                    gateway_mode: "Fail-Closed Deterministic",
+                    docs_url: "/docs",
+                  }
+                }
+                backendHealthy={backendHealthy}
+              />
             )}
-          </>
+          </div>
         )}
-      </section>
+      </div>
     </div>
   );
 }

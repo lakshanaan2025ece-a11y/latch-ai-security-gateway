@@ -10,6 +10,9 @@ export interface EmployeeProfile {
   roles: string[];
   is_reviewer: boolean;
   active?: boolean;
+  demo_featured?: boolean;
+  presence?: "active" | "available" | "away";
+  current_activity?: string | null;
 }
 
 export interface AgentStepResult {
@@ -41,6 +44,33 @@ export interface AgentRun {
   summary: string;
   steps: AgentStepResult[];
   created_at: string;
+}
+
+export interface GatewayExecuteRequest {
+  request_id: string;
+  agent_id: string;
+  employee_id: string;
+  task_id: string;
+  task_context: {
+    objective: string;
+    allowed_scopes: string[];
+  };
+  tool: string;
+  action: string;
+  arguments: Record<string, unknown>;
+  organisation_id: string;
+}
+
+export interface GatewayExecuteResponse {
+  request_id: string;
+  decision: "ALLOW" | "BLOCK" | "REQUIRE_APPROVAL";
+  reason: string;
+  policy_rule: string;
+  executed: boolean;
+  execution_result?: Record<string, unknown> | null;
+  approval_id?: string | null;
+  audit_event_id: string;
+  security_signals: string[];
 }
 
 export interface ApprovalItem {
@@ -162,9 +192,33 @@ export interface SettingsPayload {
     department: string;
     job_title: string;
     role: string;
-    theme: "dark-navy" | "high-contrast";
+    organisation_name?: string;
+    theme: "dark-navy" | "light" | "high-contrast";
+    accent_color?: "blue" | "indigo" | "emerald" | "slate";
     density: "comfortable" | "compact";
     notifications_enabled: boolean;
+    notify_security_alerts?: boolean;
+    notify_approvals?: boolean;
+    notify_work_agent?: boolean;
+    notify_system?: boolean;
+    language?: "en-US" | "en-GB";
+    date_format?: "YYYY-MM-DD" | "DD/MM/YYYY" | "MM/DD/YYYY";
+    time_format?: "24h" | "12h";
+    timezone?: "UTC" | "Asia/Kolkata" | "America/New_York" | "Europe/London";
+  };
+  system?: {
+    show_desktop_icons: boolean;
+    show_taskbar_clock: boolean;
+    dock_position: string;
+    window_focus_mode: string;
+    minimize_preserves_state: boolean;
+    shortcuts: Array<{ keys: string; action: string }>;
+    storage: {
+      engine: string;
+      audit_events_count: number;
+      agent_runs_count: number;
+      demo_reset_supported: boolean;
+    };
   };
   agent: {
     agent_id: string;
@@ -177,6 +231,7 @@ export interface SettingsPayload {
     active_provider: string;
     external_llm_connected: boolean;
     external_llm_label: string;
+    runs_count?: number;
   };
   security: {
     can_manage_security: boolean;
@@ -191,12 +246,25 @@ export interface SettingsPayload {
       effect: string;
       description: string;
     }>;
+    delegations?: Array<{
+      delegation_id: string;
+      delegator_employee_id: string;
+      delegate_employee_id: string;
+      permission: string;
+      starts_at: string;
+      expires_at: string;
+      revoked_at?: string | null;
+    }>;
+    active_sessions_count?: number;
+    audit_events_count?: number;
+    audit_storage_note?: string;
     session_mode: string;
   };
   organization: {
     organisation_id: string;
     name: string;
     primary_domain: string;
+    can_manage_organization?: boolean;
     employee_count: number;
     employees: Array<{
       employee_id: string;
@@ -208,6 +276,7 @@ export interface SettingsPayload {
       is_reviewer: boolean;
       active: boolean;
     }>;
+    teams?: Array<{ name: string; member_count: number }>;
     available_apps: string[];
   };
   integrations: Array<{
@@ -216,18 +285,76 @@ export interface SettingsPayload {
     status: "connected" | "not_connected" | "demo_integration" | "unavailable";
     detail: string;
   }>;
+  about?: {
+    product_name: string;
+    version: string;
+    backend_status: string;
+    gateway_mode: string;
+    docs_url: string;
+  };
 }
 
 export interface MailItem {
   email_id: string;
+  organisation_id: string;
+  owner_employee_id: string;
   folder: string;
   sender: string;
   recipients: string[];
+  cc: string[];
   subject: string;
   body: string;
-  attachment_name?: string | null;
+  attachment_file_id: string | null;
   contains_injection: boolean;
   sent_at: string;
+  category: "Primary" | "Updates" | "Promotions";
+  is_read: boolean;
+  is_starred: boolean;
+  previous_folder: string | null;
+  in_reply_to_email_id: string | null;
+  message_kind: "compose" | "reply" | "forward";
+}
+
+export type MailAction =
+  | "mark_read"
+  | "mark_unread"
+  | "star_email"
+  | "unstar_email"
+  | "archive_email"
+  | "restore_email"
+  | "trash_email"
+  | "spam_email"
+  | "unspam_email"
+  | "delete_email";
+
+export interface MailActionResult {
+  request_id: string;
+  decision: "ALLOW" | "BLOCK" | "REQUIRE_APPROVAL";
+  reason: string;
+  policy_rule: string;
+  executed: boolean;
+  execution_result: Record<string, unknown> | null;
+  approval_id: string | null;
+  audit_event_id: string;
+  security_signals: string[];
+}
+
+export interface MailSendResult {
+  email_id: string | null;
+  status: "sent" | "pending_approval" | "blocked";
+  decision: "ALLOW" | "BLOCK" | "REQUIRE_APPROVAL";
+  executed: boolean;
+  reason: string;
+  approval_id: string | null;
+  sent_at: string | null;
+}
+
+export interface MailDraftResult {
+  email_id: string | null;
+  status: "saved" | "blocked";
+  decision: "ALLOW" | "BLOCK" | "REQUIRE_APPROVAL";
+  executed: boolean;
+  reason: string;
 }
 
 export interface DriveFileItem {
@@ -319,6 +446,44 @@ export interface DatabaseGatewayReadResponse {
   audit_event_id: string;
   security_signals: string[];
   record: DatabaseRecordItem | null;
+}
+
+export interface BrowserCatalogItem {
+  page_id: string;
+  url: string;
+  title: string;
+  domain_status: string;
+  contains_injection: boolean;
+}
+
+export interface BrowserPageResult {
+  page_id: string;
+  url: string;
+  title: string;
+  domain_status: string;
+  content: string;
+  contains_injection: boolean;
+  untrusted_content: boolean;
+  security_warnings: string[];
+  demo_simulated: boolean;
+}
+
+export interface BrowserGatewayResponse {
+  request_id: string;
+  employee_id: string;
+  employee_name: string;
+  role: string;
+  tool: string;
+  action: string;
+  arguments: Record<string, unknown>;
+  decision: "ALLOW" | "BLOCK" | "REQUIRE_APPROVAL";
+  policy_rule: string;
+  reason: string;
+  executed: boolean;
+  audit_event_id: string;
+  security_signals: string[];
+  demo_browser: boolean;
+  result: (BrowserPageResult & { pages?: BrowserCatalogItem[]; count?: number }) | null;
 }
 
 export interface FinanceOverview {
